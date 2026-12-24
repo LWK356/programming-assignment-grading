@@ -1,0 +1,20 @@
+# 赛前基线与改动范围
+
+这份代码用于孤炬的赛前联调与学习。以下功能、样例、协议和测试在开赛前已存在或已经完成。后续如重写或复用，应如实披露，通过新的提交记录区分赛期新增工作。不要把换目录、改框架或重录演示算作赛期创新。
+
+## 对照材料
+
+- 团队仓库起点为 `425d5c93c54bed4a8831001c3c85f044d71b6990`。原 README 保留。
+- 需求以《EduGrade｜教师端优先 · 三人开发分工与统一接口》为准。收到的 Markdown 文件 SHA-256 为 `daa0855d8f1d2bedd3242fcc01f03927ea5d5211f39c3a51b5cf960f58f83880`。
+- 队长提供的 `EduGrade(1).zip` 的 SHA-256 为 `2e7386b81b0a55ca6957d86e2165af3c3c726bb7baa86671bce540eb45faf2ce`。包内 `SHA256SUMS` 的 SHA-256 为 `18252baf145425c3e96cb8f9ddf2930773f0ac4024df3e112a1c415477c2bc78`，原样副本的 610 项核验通过。统一文档所列冻结压缩包的哈希为 `a1363a05aef39600f18ab8165f1e65c4cc3109e1c740006529a38e93be996ca4`。两份压缩包的哈希不同，本轮只认定收到的版本和已复现的行为，不能证明两个包字节相同。
+- `examples/` 和回归用例来自统一文档的虚构图书题。未纳入原始压缩包、真实作业、个人目录、旧数据库或聊天记录。
+
+## 迁移对应关系
+
+| 原版 backend 下的位置 | 本轮位置与处理 |
+| --- | --- |
+| `openwork/spec.py`、`openwork/typed.py`、`openwork/explore.py` | `engine/` 下同名文件。保留输入域、补测、留出、类型比较与随机种子。加强约束校验和空列表处理。 |
+| `openwork/checks.py`、`quality/observe.py` | `engine/checks.py`、`policy.py`、`worker.py`。保留四类结果和反例复跑，拆开语法规则与执行流程。 |
+| 旧版独立执行流程 | 新增 `engine/execution.py`、`limits.py`。按批发送 JSON，独立临时目录，限制运行时间和进程内存。仅在独立 Python 进程内编译运行受限函数。 |
+
+原版在仓库外只读保留，运行与测试无须它。这里的进程约束只用于本机受控练习。Windows 限制参考微软的 [基本限制字段](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information) 和 [扩展限制字段](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information)。
