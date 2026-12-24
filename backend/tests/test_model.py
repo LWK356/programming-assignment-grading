@@ -10,6 +10,7 @@ import pytest
 from backend.__main__ import parse_args
 from backend.app import create_app
 from backend.model import LocalModel
+from backend.modelcheck import check
 from backend.selfcheck import read
 
 PLAN = "/api/new/plan"
@@ -261,6 +262,27 @@ def test_alias_protocol_timeout_and_no_redirect(local_stub, batch):
 def test_no_external_targets_or_invalid_config(args):
     with pytest.raises(SystemExit):
         parse_args(args)
+
+
+def test_model_check_service_is_off_by_default(api):
+    result = check(api.base_url.port)
+    assert not result["ok"]
+    assert len(result["steps"]) == 1 and result["steps"][0]["path"] == "/api/tasks"
+
+
+def test_model_check_uses_only_synthetic_data(local_stub, expected):
+    stub = local_stub
+    stub.respond = lambda req: expected(
+        "upstream-turn2-result" if "seed" in req else "upstream-plan-result"
+    )
+    record = check(stub.api.base_url.port)
+    assert record["ok"] and not record["real_weights_verified"]
+    assert [s["path"] for s in record["steps"]] == ["/api/tasks", PLAN, SCAN, REPAIR]
+    assert record["rounds"] == [{"turn": 1, "n": 4, "valid": 4}]
+    assert "token" not in record and "S02" not in str(record) and "is_overdue" not in str(record)
+    stub.http_status = 503
+    rejected = check(stub.api.base_url.port)
+    assert not rejected["ok"] and "模型规划" in rejected["stop"]
 
 
 def test_opt_in_model_cli():

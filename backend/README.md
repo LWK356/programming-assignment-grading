@@ -1,0 +1,93 @@
+# EduGrade 教师端后端 · 赛前练习版
+
+一名助教可以导入一份匿名 Python 作业，用参考函数发现原测遗漏，搁置有争议的补测，再试改一份提交。**所有结果仅供教师复核，原稿和正式成绩都不会改变。**
+
+当前对接《教师端优先 · 三人开发分工与统一接口》第 5～8 节。浏览器页面由前端提供。后端有四个业务接口和一份机器可读的 OpenAPI 文件，默认离线使用 CPU。无需旧项目、数据库、GPU 或密钥。
+
+## 先跑一遍
+
+下列命令都从包含 `backend` 的顶层目录执行。先选与你手上材料相符的一行。
+
+| 手上的材料 | 准备方式 |
+| --- | --- |
+| 已准备好 `backend/.venv` 的 Windows 工作区 | 直接运行下面的自检 |
+| Windows x64 离线包，旁边有 `runtime` | 完整解压到可写短路径，保留目录布局。可双击顶层 `Check-CPU.cmd`，无需安装 Python |
+| 只有源代码 | 先按下文建立 Python 3.12 虚拟环境 |
+
+```powershell
+.\backend\run.cmd check
+```
+
+这会临时启动一个本机服务，实际发送 12 次 HTTP 请求，然后关闭临时端口。看到 **3 → 1 → 3 → 1**、正确手改通过、错误手改未采纳以及预期的 400 和 404，说明基础流程已跑通。自检只用 [六份虚构提交](examples/teacher-demo.json)。它不会访问你正在使用的 6006 服务。
+
+要与前端联调，在一个终端中保持服务运行。
+
+```powershell
+.\backend\run.cmd
+```
+
+另开终端检查 [模型状态](http://127.0.0.1:6006/api/tasks) 或 [OpenAPI 字段](http://127.0.0.1:6006/openapi.json)。CPU 模式下 `model.ok=false` 正常。直接打开根地址或旧的 `/new` 会得到 404。前端走 Vite 的 5173 端口。按 Ctrl+C 关闭后，报告随进程消失。
+
+```powershell
+(Invoke-RestMethod -Uri "http://127.0.0.1:6006/api/tasks").model
+.\backend\run.cmd test
+```
+
+`test` 需要开发依赖。它使用单独的本机端口、合成数据和模拟的模型服务。**真实 SGLang 推理、React 页面、Linux 部署要分别验收**。跑通测试不代表这些环节已经通过。
+
+## 接口与分工
+
+| 时机 | 请求 | 返回及下一步 |
+| --- | --- | --- |
+| 打开页面 | `GET /api/tasks` | 读取 `model.ok/name/why`。返回的旧演示题只作兼容 |
+| 读题 | `POST /api/new/plan` | 输入域、可选工具、引用和候选输入，交给教师确认 |
+| 复查和重扫 | `POST /api/new/scan` | 每份提交的分类与反例、班级计数、分歧和一枚新报告令牌 |
+| 单份试改 | `POST /api/new/repair` | `ok`、`trace`、`message`。仅通过时返回候选、解释和差异 |
+
+- 前端同学从 [对接说明](docs/联调.md) 和 [导入题包](examples/teacher-demo.json) 开始。影响预览、两份报告对比、脱敏导出由浏览器完成。
+- 要读懂代码，按 [学习路线](docs/学习路线.md) 跟一遍 S02 的第 14 天反例。接口层在 [app.py](app.py)，业务流程在 [review.py](review.py)，执行器在 [engine/](engine/)。
+- 模型同学使用 [模型对接与联验](docs/模型联验.md)。默认不探测模型。显式启动 `.\backend\run.cmd --model edugrade-base --model-port 30000` 后，只会访问本机 127.0.0.1 的模型服务。别名由模型负责人确认。失败时页面应展示错误并让教师选择 CPU 或手改。
+- 赛前来源、旧版差异见 [PROVENANCE.md](PROVENANCE.md)。本周不提供学生端提交、登录、班级库、正式成绩、发送反馈、持久化和附录的 29 个旧接口。
+
+## 只有源码时准备环境
+
+推荐 CPython 3.12，当前验证版为 Windows x64 3.12.10。Windows 环境里只需运行下面两条命令。使用独立目录，已有虚拟环境时先查看版本和路径。
+
+```powershell
+py -3.12 -m venv backend\.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+```
+
+Linux 端预期使用下列命令。本轮只验证了 shell 语法。目标机器还需要实际检查进程限额、耗时、模型和前端。
+
+```bash
+python3.12 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
+sh backend/run.sh check
+sh backend/run.sh
+```
+
+仅运行时可安装 `requirements.txt`。需要在断网环境从源码准备依赖时，在**相同系统、架构、Python 版本**的联网准备机上先下载匹配的包。
+
+```bash
+python3.12 -m pip download --only-binary=:all: -r backend/requirements-dev.txt -d wheelhouse
+```
+
+将 `wheelhouse` 和源码复制到目标机器后，在断网环境执行以下命令。Windows 缓存不能代替 Linux 依赖。
+
+```bash
+python3.12 -m venv backend/.venv
+backend/.venv/bin/python -m pip install --no-index --find-links wheelhouse -r backend/requirements-dev.txt
+backend/.venv/bin/python -m pip check
+sh backend/run.sh check
+```
+
+整套比赛作品另需准备前端静态文件、目标 GPU 的 SGLang 环境和本地模型权重。赛前交付与赛期新增需各自留记录。[官方赛事规则](https://zero-to-sglang.datawhale.cc/ch/hackathon/rules)
+
+## 运行边界
+
+- 仅在可信单机使用匿名、已确认来源的课程练习。服务绑定 `127.0.0.1`，单进程，保留 Host 和 Origin 核对。没有用户鉴权或多租户隔离。不要监听公网或将端口直接转发给陌生人。
+- 参考解、学生函数和候选都只在受限子进程中执行。单批最多 256 个输入，墙钟超时 7 秒，Windows 和 Linux 代码路径设置了 256 MiB 内存限额。语法规则、系统资源限制和独立进程仍不足以承接公开的不可信代码。禁止把用户源码直接交给主进程运行。
+- 报告按创建顺序最多保留 5 份，自生成起有效 30 分钟，下次业务操作清理过期条目。单进程串行处理三个 POST，单轮内部最多四路并行。多进程会让不同请求找不到同一份报告。
+- 日志只记录已知路由、状态、耗时和模型用量等元数据。不要在题面、函数或注释中放入姓名、学号、凭据。不要将报告令牌、真实代码、数据库或本机日志提交到 Git。
+- 发生异常时优先检查 `error` 或 `message`。保留本地导入内容，修正后再发起请求。端口被占用时可改用 `.\backend\run.cmd --port 6016`，并同步修改 Vite 代理目标，不要终止不明进程。

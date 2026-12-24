@@ -1,0 +1,23 @@
+@echo off
+setlocal
+pushd "%~dp0.." || exit /b 1
+set "PY=backend\.venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=runtime\python.exe"
+if not exist "%PY%" (
+  echo Python not found. Prepare backend\.venv or use the Windows offline package. See backend\README.md.
+  popd
+  exit /b 1
+)
+if /i "%~1"=="check" goto check
+if /i "%~1"=="test" goto tests
+"%PY%" -E -s -B -X utf8 -m backend %*
+goto result
+:check
+"%PY%" -E -s -B -X utf8 -m backend.selfcheck
+goto result
+:tests
+"%PY%" -E -s -B -X utf8 -m pytest -q backend\tests --tb=short
+:result
+set "RESULT=%ERRORLEVEL%"
+popd
+exit /b %RESULT%
