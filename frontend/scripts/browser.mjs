@@ -1,0 +1,228 @@
+// Optional QA harness, run with an existing local Playwright installation.
+// Only the verified six-submission example and known synthetic variants are sent.
+import { createRequire } from 'node:module'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+const sample = await readFile(new URL('../src/teacher/teacher-demo.json', import.meta.url), 'utf8')
+assert.equal(createHash('sha256').update(sample.replaceAll('\r\n', '\n').trim()).digest('hex'), '1cfffd193ed69090cd9a9abf139e8f79a1745425a28cc9575c67b543a7287863')
+const demo = JSON.parse(sample)
+const { chromium } = createRequire(import.meta.url)(process.env.EDU_PLAYWRIGHT || 'playwright')
+const browser = await chromium.launch({ executablePath: process.env.EDU_CHROME, headless: true })
+const base = process.env.EDU_ISOLATED === '1' ? 'http://127.0.0.1:4186' : 'http://127.0.0.1:5173'
+const p = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+p.setDefaultTimeout(18000)
+const errors = [], forbidden = [], calls = []
+let latest, current, scans = 0, repairs = 0
+p.on('pageerror', e => errors.push(e.message))
+p.on('console', msg => { if (msg.type() === 'error' && !msg.text().includes('400')) errors.push(msg.text().slice(0, 140)) })
+p.on('request', req => {
+  const url = new URL(req.url())
+  if (url.protocol === 'blob:') return
+  if (url.origin !== base) forbidden.push(url.origin)
+  if (url.pathname.startsWith('/api/')) {
+    calls.push(url.pathname)
+    if (!/^\/api\/(tasks|new\/(plan|scan|repair))$/.test(url.pathname)) forbidden.push(url.pathname)
+  }
+})
+const btn = name => p.getByRole('button', { name, exact:true })
+const click = name => btn(name).click()
+const wait = async () => p.locator('.waiting').waitFor({state:'hidden'})
+const text = async name => p.getByText(name,{exact:true}).filter({visible:true}).first().waitFor()
+const size = (width, height=860) => p.setViewportSize({ width, height })
+async function shot(name) {
+  await wait()
+  const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  assert.ok(overflow <= 1, name + ' 页面溢出 ' + overflow)
+  if (process.env.EDU_OUT) await p.screenshot({path:process.env.EDU_OUT + '/' + name + '.png',fullPage:true})
+}
+async function post(action, callback, expected = 200) {
+  const result = p.waitForResponse(r => r.url() === base + '/api/new/' + action && r.request().method() === 'POST')
+  await callback()
+  const response = await result
+  assert.equal(response.status(), expected)
+  await response.finished()
+  await wait()
+  const input = response.request().postDataJSON()
+  const output = await response.json()
+  if (action === 'plan') assert.ok(!('students' in input) && !('students' in input.task))
+  if (action === 'scan' && expected === 200) {
+    assert.ok(output.token && latest !== output.token)
+    latest = output.token
+    current = input
+    scans++
+  }
+  if (action === 'repair') {
+    assert.ok(latest === input.token)
+    repairs++
+  }
+  return output
+}
+async function ready() {
+  await p.goto(base + '/teacher.html')
+  await btn('载入示例').waitFor()
+  await p.getByText('检查本机服务中…').waitFor({state:'hidden'})
+  await wait()
+}
+async function config() {
+  await post('plan', () => click('分析题目'))
+  const start = btn('开始全班质检')
+  assert.ok(await start.isDisabled())
+  const checks = p.locator('.config-actions input')
+  await checks.first().check()
+  assert.ok(await start.isDisabled())
+  await checks.last().check()
+  assert.ok(await start.isEnabled())
+}
+async function verify(action, counts) {
+  const r = await post('scan', action)
+  assert.deepEqual(['clear','flag','old','skip'].map(k=>r.counts[k]), counts)
+  await text('份原测通过后仍待复核')
+  console.log('scan', counts.join('/'))
+}
+async function hold() {
+  await click('搁置 [0]')
+  assert.ok(await btn('搁置并重算全班').isDisabled())
+  await p.locator('dialog select').selectOption({ label:'题意不明确' })
+  await verify(()=>click('搁置并重算全班'), [3,1,1,1])
+  assert.deepEqual(current.exclude, [[0]])
+  const change = await p.locator('.notice.range-change').innerText()
+  assert.ok(change.includes('S03') && change.includes('S04') && change.includes('原始代码未改变'))
+}
+try {
+  await ready()
+  await shot('empty')
+  await click('粘贴 JSON')
+  await p.locator('dialog textarea').fill('{"students":{"S01":"one","S01":"two"}}')
+  await click('导入')
+  assert.match(await p.getByRole('alert').innerText(),/重复/)
+  await click('取消')
+  await size(375,812); await shot('mobile-start')
+  await size(1366,768)
+  const picker = p.waitForEvent('filechooser')
+  await click('导入题包')
+  await (await picker).setFiles({name:'demo.json',mimeType:'application/json',buffer:Buffer.from(sample)})
+  await btn('S06').waitFor()
+  p.on('dialog', d=>d.accept())
+  const files = p.waitForEvent('filechooser')
+  await click('重新批量导入')
+  await (await files).setFiles(Object.entries(demo.students).map(([id,code])=>({name:id+'.py',mimeType:'text/plain',buffer:Buffer.from(code)})))
+  await p.locator('main [inert]').waitFor({state:'detached'})
+  await shot('demo')
+  await config()
+  await p.getByLabel('最大值').fill('32')
+  assert.ok(await btn('开始全班质检').isDisabled())
+  await p.getByLabel('最大值').fill('31')
+  await p.locator('.config-actions input').first().check()
+  await shot('plan')
+  await verify(()=>click('开始全班质检'), [1,3,1,1])
+  const initial = current
+  assert.deepEqual(current.tools, ['output','boolean'])
+  assert.deepEqual(current.probes, [])
+  await shot('report')
+  await size(375); await shot('mobile')
+  await size(1280)
+  await click('原测未过 1'); assert.equal(await p.locator('tbody tr').count(), 1)
+  await click('复核 S05'); await text('原测'); await click('返回报告')
+  await click('未检查 1'); await click('复核 S06'); assert.equal(await btn('验证手动修改').count(), 0)
+  await click('返回报告'); await click('全部 6')
+  // Interrupt a rescan once, making sure the previous roster survives.
+  await p.route('**/api/new/scan', route=>route.fulfill({status:400,json:{error:'测试重算失败'}}),{times:1})
+  await click('搁置 [0]'); await p.locator('dialog select').selectOption({label:'需要人工核对'})
+  await click('搁置并重算全班')
+  await p.getByRole('alert').waitFor()
+  assert.match(await p.getByRole('alert').innerText(), /本次调整未生效/)
+  await btn('待复核 3').waitFor()
+  assert.equal(await btn('恢复').count(),0)
+  await hold()
+  assert.deepEqual(current, { ...initial, exclude: [[0]] })
+  await verify(()=>click('恢复'), [1,3,1,1])
+  assert.deepEqual(current, initial)
+  await hold()
+  await shot('held')
+  await click('复核 S02')
+  await text('[14]')
+  await shot('review')
+  const fix = () => post('repair',()=>click('验证手动修改'))
+  assert.equal((await fix()).ok,false)
+  assert.equal(await p.getByText('最终差异 Diff').count(),0)
+  await shot('failed')
+  await p.locator('textarea').fill(demo.reference)
+  assert.equal((await fix()).ok,true)
+  await text('最终差异 Diff')
+  assert.equal(await p.getByText(/手改内容已变化/).count(),0)
+  await shot('success')
+  await size(360); await shot('mobile-fix')
+  await click('返回报告')
+  await text('影响 0 份')
+  await click('模拟扣10分'); await text('影响 1 份　100 → 90 分')
+  await click('模拟扣5分'); await text('影响 1 份　100 → 95 分')
+  const download = p.waitForEvent('download')
+  await click('导出脱敏 JSON')
+  const file = await download
+  const raw = await readFile(await file.path(), 'utf8')
+  assert.ok(!/token|reference|reserve|def |is_overdue|holdout|diff|\bcode\b/i.test(raw))
+  const data = JSON.parse(raw)
+  assert.deepEqual(data.impact.affectedIds, ['S02'])
+  assert.equal(data.impact.written,0)
+  assert.equal(data.rows.find(v=>v.id==='S02').verification.ok,true)
+  assert.equal(data.counts.flag,1)
+  if (process.env.EDU_OUT) await file.saveAs(process.env.EDU_OUT + '/report.json')
+  console.log('preview/export passed')
+  assert.equal(calls.filter(x=>x.endsWith('/repair')).length,2)
+  await size(1280)
+  // Real expiry: v8.2 retains at most five snapshots. Requests contain only our verified example.
+  await click('复核 S02')
+  for (let n=0;n<5;n++) {
+    const other = await p.request.post(base+'/api/new/scan',{data:initial,headers:{ Origin:base }})
+    assert.equal(other.status(),200)
+    await other.dispose()
+  }
+  await post('repair',()=>click('验证手动修改'),400)
+  await btn('重新质检').waitFor()
+  assert.equal(await p.getByText('通过本轮验证').count(),0)
+  await click('返回报告')
+  assert.equal(await p.getByText('候选已验证').count(),0)
+  await click('复核 S02')
+  await verify(()=>click('重新质检'),[3,1,1,1])
+  console.log('real snapshot eviction/recovery passed')
+  await click('修改作业')
+  await click('查看 / 编辑'); await click('清除内容'); await click('保存')
+  await config()
+  await p.getByLabel('最大值').fill('32')
+  await p.locator('.config-actions input').first().check()
+  await verify(()=>click('开始全班质检'), [4,0,1,1])
+  assert.deepEqual(current.exclude, [])
+  await text('输出分歧 2'); await shot('questions')
+  await click('复核 S05'); assert.equal(await btn('验证手动修改').count(), 0)
+  await click('返回报告')
+  await p.getByLabel('教师期望输出 1').fill('false')
+  await p.getByText('加入教师补测并重新配置').first().click()
+  await config()
+  assert.equal(await p.getByLabel('最大值').inputValue(),'32')
+  const extra = await post('scan',()=>click('开始全班质检'))
+  assert.ok(current.task.confirmed.length === 1 && extra.counts.flag > 0)
+  await click('修改作业')
+  await click('重新载入示例')
+  await click('粘贴代码'); await p.locator('dialog input').fill('S01')
+  await p.locator('dialog textarea').fill(demo.reference); await click('保存')
+  await text('编号重复，请换一个编号。')
+  await p.locator('dialog input').fill('S07'); await click('保存')
+  await config()
+  await verify(()=>click('开始全班质检'), [2,3,1,1])
+  await click('修改作业')
+  await click('查看 / 编辑'); await p.locator('dialog textarea').fill(demo.students.S05); await click('保存')
+  await config()
+  await post('scan',()=>click('开始全班质检'),400)
+  assert.match(await p.getByRole('alert').innerText(), /参考解与教师预期冲突/)
+  await click('修改作业')
+  await p.goto(base)
+  assert.match(await p.locator('h1').innerText(),/统计及格人数/)
+  await click('教师质检')
+  assert.match(await p.locator('h1').innerText(),/需要几个箱子/)
+  assert.deepEqual(forbidden,[])
+  assert.deepEqual(errors,[])
+  console.log('CPU browser passed', {scans, repairs, external:forbidden.length, errors:errors.length})
+} finally {
+  await browser.close()
+}

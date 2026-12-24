@@ -1,0 +1,17 @@
+{
+  "function": "is_overdue",
+  "title": "图书逾期判断",
+  "prompt": "借阅天数 days 为整数，超过 14 天算逾期。返回布尔值。",
+  "rubric": "必须返回布尔值。",
+  "tests": [{"args": [3], "expected": false}, {"args": [15], "expected": true}],
+  "reference": "def is_overdue(days):\n    return days > 14",
+  "domain": [{"type": "int", "min": 0, "max": 31}],
+  "students": {
+    "S01": "def is_overdue(days):\n    return days > 14",
+    "S02": "def is_overdue(days):\n    return days >= 14",
+    "S03": "def is_overdue(days):\n    return not (0 < days <= 14)",
+    "S04": "def is_overdue(days):\n    return days == 0 or days > 14",
+    "S05": "def is_overdue(days):\n    return days > 15",
+    "S06": "import math\ndef is_overdue(days):\n    return days > 14"
+  }
+}

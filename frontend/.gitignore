@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.vite/
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+
+# 本地参考包、Python 缓存及测试产物
+/EduGrade.zip
+/接口包.zip
+__pycache__/
+*.pyc
+/test-results/
+/playwright-report/
+
+# 个人验收工作稿与历史导出，团队文档和合成题包保留
+/docs/round2/
+/docs/round3/
+/docs/teacher-demo-report.json
+/docs/第二次独立验收任务书.md
+/docs/第三次独立验收任务书.md
+/docs/第二轮整改报告.md
+/docs/第三轮整改报告.md
