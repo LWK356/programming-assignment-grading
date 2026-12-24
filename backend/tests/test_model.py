@@ -99,11 +99,14 @@ def test_exact_two_round_replay(local_stub, batch, expected):
 
 def test_model_hints_are_untrusted(local_stub, batch):
     stub = local_stub
+    batch["task"]["rubric"] += "不需要显式 for 循环。"
     doc = {
         "summary": "待核对",
         "choices": [
             {"tool": "bad-id", "quote": "必须返回布尔值"},
             {"tool": "sort", "quote": "这里是伪造的原文"},
+            {"tool": "sort", "quote": "必须返回布尔值"},
+            {"tool": "loop", "quote": "显式 for 循环"},
             {"tool": "loop", "quote": "返回布尔值"},
             {"tool": "boolean", "quote": "必须返回布尔值"},
         ],

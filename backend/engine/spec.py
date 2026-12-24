@@ -260,6 +260,7 @@ def prepare(b):
             )
     after = any("after" in z for z in tests)
     need(not after or all("after" in z for z in tests), "需为每条原测提供调用后状态")
+    all_examples = [*tests, *b.get("confirmed", []), *b.get("reserve", [])]
     ref = b.get("reference") or ""
     need(type(ref) is str and len(ref) <= 10000, "参考函数需为纯 Python 源码")
     return {
@@ -276,18 +277,24 @@ def prepare(b):
         "relations": rules,
         "compare": mode,
         "after": after,
-        "multiple": any(len(t.get("accepted", [])) > 1 for t in tests),
+        "watch_after": any("after" in z for z in all_examples),
+        "multiple": any(len(t.get("accepted", [])) > 1 for t in all_examples),
     }
 
 
 def compatible(s, args):
-    return (
+    if not (
         type(args) is list
         and len(args) in s["lengths"]
         and bounded(args)
         and valid(s["domain"][: len(args)], args)
-        and obey(unbox(args), s["relations"])
-    )
+    ):
+        return False
+    try:
+        return obey(unbox(args), s["relations"])
+    except (IndexError, TypeError):
+        # sample 允许多种形状。形状变化时不能继续套用针对列表或数值推断的关系。
+        return False
 
 
 def allowed(s):

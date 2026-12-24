@@ -21,7 +21,7 @@ def _batch(spec, code, inputs):
         "code": code,
         "function": spec["function"],
         "lengths": spec["lengths"],
-        "after": spec["after"],
+        "after": spec["watch_after"],
         "inputs": inputs,
     }
     payload = json.dumps(job, ensure_ascii=False, allow_nan=False).encode("utf-8")

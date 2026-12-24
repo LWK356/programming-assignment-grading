@@ -37,7 +37,7 @@ def enum(values):
 
 def mandates_loop(q):
     if re.search(
-        r"no (?:for )?loops?|not (?:use|using)|may use|can use|禁止|无需|不必|不得|可以|可选|不要求",
+        r"no (?:for )?loops?|not (?:use|using)|may use|can use|禁止|无需|不必|不得|可以|可选|不要求|不需要|不强制|不用",
         q,
         re.I,
     ):
@@ -49,6 +49,23 @@ def mandates_loop(q):
             re.I,
         )
     )
+
+
+def _supports(tool: str, quote: str, text: str) -> bool:
+    """原句要支持所选工具。防止截取「不需要显式 for 循环」中的后半句。"""
+    for sentence in re.split(r"[。；;!\n]", text):
+        if quote.rstrip("。；;!\n") not in sentence:
+            continue
+        if re.search(
+            r"无需|不必|不要求|不需要|不用|不限制|不强制|not required|可选", sentence, re.I
+        ):
+            continue
+        if tool == "loop":
+            if mandates_loop(quote) and mandates_loop(sentence):
+                return True
+        elif re.search(CHECKS[tool], quote, re.I):
+            return True
+    return False
 
 
 def plan(model: LocalModel, task: dict, mode: str):
@@ -108,7 +125,7 @@ def plan(model: LocalModel, task: dict, mode: str):
                 and type(q) is str
                 and 3 <= len(q.strip()) <= 300
                 and q in text
-                and (k != "loop" or mandates_loop(q))
+                and _supports(k, q, text)
             ):
                 selected[k] = q
             else:
@@ -133,7 +150,7 @@ def plan(model: LocalModel, task: dict, mode: str):
             if not q:
                 continue
             negative = re.search(
-                r"无需|不必|不要求|不用|不限制|不强制|禁止使用\s*for|not required|可选",
+                r"无需|不必|不要求|不需要|不用|不限制|不强制|禁止使用\s*for|not required|可选",
                 q,
                 re.I,
             )

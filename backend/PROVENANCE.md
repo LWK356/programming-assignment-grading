@@ -7,7 +7,7 @@
 - 团队仓库起点为 `425d5c93c54bed4a8831001c3c85f044d71b6990`。原 README 保留。
 - 需求以《EduGrade｜教师端优先 · 三人开发分工与统一接口》为准。收到的 Markdown 文件 SHA-256 为 `daa0855d8f1d2bedd3242fcc01f03927ea5d5211f39c3a51b5cf960f58f83880`。
 - 队长提供的 `EduGrade(1).zip` 的 SHA-256 为 `2e7386b81b0a55ca6957d86e2165af3c3c726bb7baa86671bce540eb45faf2ce`。包内 `SHA256SUMS` 的 SHA-256 为 `18252baf145425c3e96cb8f9ddf2930773f0ac4024df3e112a1c415477c2bc78`，原样副本的 610 项核验通过。统一文档所列冻结压缩包的哈希为 `a1363a05aef39600f18ab8165f1e65c4cc3109e1c740006529a38e93be996ca4`。两份压缩包的哈希不同，本轮只认定收到的版本和已复现的行为，不能证明两个包字节相同。
-- `examples/` 和回归用例来自统一文档的虚构图书题。未纳入原始压缩包、真实作业、个人目录、旧数据库或聊天记录。
+- `examples/` 和回归用例来自统一文档的虚构图书题，以及 v8.2 的 `examples/new/peak.json`、`pairs.json` 两个合成题包。未纳入原始压缩包、真实作业、个人目录、旧数据库或聊天记录。
 
 ## 迁移对应关系
 
@@ -19,5 +19,11 @@
 | `openwork/api.py`、`openwork/spec.py`、`quality/model.py` | `review.py`、`repair.py`、`planning.py`、`model.py`。复用计划规则、提示、候选排序和一次性留出判定。快照改为每个服务实例独享，模型仅能显式接入本机。 |
 | `server.py` | `app.py`、`schemas.py`、`boundary.py`、`codec.py`、`__main__.py` 重组为 FastAPI 四个接口。`data/legacy-tasks.json` 为从原版 GET /api/tasks 取出的五道合成演示题和静态选项，已移除动态模型状态。未迁移附录 29 个旧接口。 |
 | 统一文档第 4～6、8、10 节 | `examples/`、`tests/contract/` 用作请求、预期输出与本机模型协议回放。删除占位令牌，动态耗时单独断言。`selfcheck.py` 和 `tests/` 是本轮的回归工具。 |
+
+## 有意保留的行为差异
+
+- 传感器题 `peak` 的题面明确允许空列表，旧实现从两个非空样例推断出 `nonempty`。新实现允许空列表，并保留教师显式输入域。两版对照中 A04 的失败检查数从 62 变为 61，四份作业的分类与展示的反例相同。固定种子与当前样例以外，数字可能变化。
+- 只在补测或留出中指定 `after` 时也观察第一个参数。任一组出现多解时暂停自动补测。模型建议的引文需要和工具含义相符，避免截取否定句造成误导。仍须教师确认。
+- 拒绝重复 JSON 键、未约定字段、非布尔确认值和过大输入。默认 CPU，显式指定本机模型后才会查询其状态。旧入口 `/new` 由新前端接替，不由此服务提供。
 
 原版在仓库外只读保留，运行与测试无须它。这里的进程约束只用于本机受控练习。Windows 限制参考微软的 [基本限制字段](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information) 和 [扩展限制字段](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information)。

@@ -1,0 +1,13 @@
+{
+  "title":"相邻相同字符对",
+  "function":"same_pairs",
+  "prompt":"输入仅含 a 和 b 的短字符串，返回相邻两个字符相同的下标对数。允许相邻对共享字符，空串结果为 0。",
+  "rubric":"只比较返回值。",
+  "tests":[{"args":["ab"],"expected":0},{"args":["aa"],"expected":1}],
+  "reserve":[{"args":["bbba"],"expected":2}],
+  "students":{
+    "B01":"def same_pairs(s):\n    return sum(s[i] == s[i-1] for i in range(1,len(s)))",
+    "B02":"def same_pairs(s):\n    i = count = 0\n    while i+1 < len(s):\n        if s[i] == s[i+1]:\n            count += 1\n            i += 1\n        i += 1\n    return count",
+    "B03":"def same_pairs(s):\n    return len(s) - len(set(s))"
+  }
+}
