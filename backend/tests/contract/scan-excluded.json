@@ -1,0 +1,95 @@
+{
+  "rows": [
+    {
+      "id": "S01",
+      "old": 0,
+      "hits": [],
+      "failures": 0,
+      "status": "clear"
+    },
+    {
+      "id": "S02",
+      "old": 0,
+      "hits": [
+        {
+          "tool": "output",
+          "source": "补测",
+          "args": [
+            14
+          ],
+          "want": "false",
+          "got": "true"
+        }
+      ],
+      "failures": 1,
+      "status": "flag"
+    },
+    {
+      "id": "S03",
+      "old": 0,
+      "hits": [],
+      "failures": 0,
+      "status": "clear"
+    },
+    {
+      "id": "S04",
+      "old": 0,
+      "hits": [],
+      "failures": 0,
+      "status": "clear"
+    },
+    {
+      "id": "S05",
+      "old": 1,
+      "hits": [
+        {
+          "tool": "output",
+          "source": "原测",
+          "args": [
+            15
+          ],
+          "want": "true",
+          "got": "false"
+        }
+      ],
+      "failures": 1,
+      "status": "old"
+    },
+    {
+      "id": "S06",
+      "status": "skip",
+      "note": "仅接受函数定义，不含导入、顶层调用或打印",
+      "hits": []
+    }
+  ],
+  "questions": [],
+  "disagreements": 0,
+  "counts": {
+    "old": 1,
+    "flag": 1,
+    "clear": 3,
+    "skip": 1
+  },
+  "known": 23,
+  "total": 23,
+  "holdout": 8,
+  "reference": true,
+  "tools": {
+    "output": "输出与参考值对照",
+    "sort": "禁用内置排序",
+    "loop": "显式 for 循环",
+    "boolean": "布尔返回值",
+    "state": "调用后状态"
+  },
+  "excluded": [
+    [
+      0
+    ]
+  ],
+  "dropped": 0,
+  "original": 2,
+  "extra": 21,
+  "relations": [],
+  "compare": "exact",
+  "multiple": false
+}

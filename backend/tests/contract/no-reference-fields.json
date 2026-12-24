@@ -1,0 +1,45 @@
+{
+  "questions": [
+    {
+      "args": [
+        0
+      ],
+      "distribution": [
+        [
+          "false",
+          2
+        ],
+        [
+          "true",
+          2
+        ]
+      ],
+      "split": 2
+    },
+    {
+      "args": [
+        14
+      ],
+      "distribution": [
+        [
+          "false",
+          3
+        ],
+        [
+          "true",
+          1
+        ]
+      ],
+      "split": 1
+    }
+  ],
+  "disagreements": 2,
+  "reference": false,
+  "holdout": 0,
+  "counts": {
+    "old": 1,
+    "flag": 0,
+    "clear": 4,
+    "skip": 1
+  }
+}

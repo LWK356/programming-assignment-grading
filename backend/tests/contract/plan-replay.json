@@ -1,0 +1,41 @@
+{
+  "mode": "model",
+  "relations": [],
+  "compare": "exact",
+  "after": false,
+  "summary": "超过十四天才算逾期，先确认第零天是否在范围内。",
+  "domain": [
+    {
+      "type": "int",
+      "min": 0,
+      "max": 31
+    }
+  ],
+  "inferred": false,
+  "options": {
+    "output": "输出与参考值对照",
+    "sort": "禁用内置排序",
+    "loop": "显式 for 循环",
+    "boolean": "布尔返回值"
+  },
+  "selected": {
+    "boolean": "必须返回布尔值"
+  },
+  "manual": [
+    "第零天是否纳入计分？"
+  ],
+  "probes": [
+    [
+      0
+    ],
+    [
+      14
+    ]
+  ],
+  "metric": {
+    "ms": 3,
+    "prompt": null,
+    "tokens": null,
+    "cached": null
+  }
+}

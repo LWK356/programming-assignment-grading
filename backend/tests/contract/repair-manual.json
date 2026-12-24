@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "trace": [
+    {
+      "turn": 1,
+      "n": 1,
+      "valid": 1,
+      "issue": []
+    }
+  ],
+  "message": "通过已确认要求和有限测试，解释仍需教师核对",
+  "code": "def is_overdue(days):\n    return days > 14",
+  "reason": "教师手动试改",
+  "diff": "--- 原提交\n+++ 候选\n@@ -1,2 +1,2 @@\n def is_overdue(days):\n-    return days >= 14\n+    return days > 14"
+}

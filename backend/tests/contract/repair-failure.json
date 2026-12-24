@@ -1,0 +1,22 @@
+{
+  "ok": false,
+  "trace": [
+    {
+      "turn": 1,
+      "n": 1,
+      "valid": 1,
+      "issue": [
+        {
+          "tool": "output",
+          "source": "补测",
+          "args": [
+            14
+          ],
+          "want": "false",
+          "got": "true"
+        }
+      ]
+    }
+  ],
+  "message": "未通过可见检查，未采纳候选"
+}

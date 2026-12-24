@@ -16,5 +16,8 @@
 | `openwork/spec.py`、`openwork/typed.py`、`openwork/explore.py` | `engine/` 下同名文件。保留输入域、补测、留出、类型比较与随机种子。加强约束校验和空列表处理。 |
 | `openwork/checks.py`、`quality/observe.py` | `engine/checks.py`、`policy.py`、`worker.py`。保留四类结果和反例复跑，拆开语法规则与执行流程。 |
 | 旧版独立执行流程 | 新增 `engine/execution.py`、`limits.py`。按批发送 JSON，独立临时目录，限制运行时间和进程内存。仅在独立 Python 进程内编译运行受限函数。 |
+| `openwork/api.py`、`openwork/spec.py`、`quality/model.py` | `review.py`、`repair.py`、`planning.py`、`model.py`。复用计划规则、提示、候选排序和一次性留出判定。快照改为每个服务实例独享，模型仅能显式接入本机。 |
+| `server.py` | `app.py`、`schemas.py`、`boundary.py`、`codec.py`、`__main__.py` 重组为 FastAPI 四个接口。`data/legacy-tasks.json` 为从原版 GET /api/tasks 取出的五道合成演示题和静态选项，已移除动态模型状态。未迁移附录 29 个旧接口。 |
+| 统一文档第 4～6、8、10 节 | `examples/`、`tests/contract/` 用作请求、预期输出与本机模型协议回放。删除占位令牌，动态耗时单独断言。`selfcheck.py` 和 `tests/` 是本轮的回归工具。 |
 
 原版在仓库外只读保留，运行与测试无须它。这里的进程约束只用于本机受控练习。Windows 限制参考微软的 [基本限制字段](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information) 和 [扩展限制字段](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information)。

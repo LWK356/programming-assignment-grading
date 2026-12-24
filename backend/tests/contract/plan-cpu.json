@@ -1,0 +1,27 @@
+{
+  "mode": "cpu",
+  "relations": [],
+  "compare": "exact",
+  "after": false,
+  "summary": "",
+  "domain": [
+    {
+      "type": "int",
+      "min": 0,
+      "max": 31
+    }
+  ],
+  "inferred": false,
+  "options": {
+    "output": "输出与参考值对照",
+    "sort": "禁用内置排序",
+    "loop": "显式 for 循环",
+    "boolean": "布尔返回值"
+  },
+  "selected": {
+    "boolean": "返回布尔值"
+  },
+  "manual": [],
+  "probes": [],
+  "metric": null
+}

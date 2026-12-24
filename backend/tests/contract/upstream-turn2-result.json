@@ -1,0 +1,9 @@
+{
+  "choices": [
+    {
+      "message": {
+        "content": "{\"code\":\"def is_overdue(days):\\n    return days > 14\",\"reason\":\"借满十四天仍在期限内，下一天才算逾期。\"}"
+      }
+    }
+  ]
+}

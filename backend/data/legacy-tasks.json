@@ -1,0 +1,235 @@
+{
+  "protocol": "review-v5",
+  "need_value": [
+    "包含大于某数的数",
+    "包含小于某数的数",
+    "包含某个字符",
+    "包含某个数"
+  ],
+  "none": "表里没有合适的",
+  "precise": [
+    "漏掉了这些数",
+    "把这些数多算了一遍",
+    "把不该算的也算进去了"
+  ],
+  "tasks": [
+    {
+      "id": "pass",
+      "title": "统计及格人数",
+      "desc": "统计列表中成绩不低于 60 分的人数。成绩是 0 到 100 的整数。",
+      "func": "count_pass",
+      "low": 0,
+      "high": 100,
+      "kind": "int_list",
+      "feedback": "你漏算了刚好 60 分的人，其他都对",
+      "samples": [
+        {
+          "name": "甲",
+          "code": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n\n"
+        },
+        {
+          "name": "乙",
+          "code": "def count_pass(scores):\n    return len([x for x in scores if x > 61])\n"
+        },
+        {
+          "name": "丙",
+          "code": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s == 60:\n            n += 2\n        elif s > 60:\n            n += 1\n    return n\n"
+        }
+      ],
+      "when": [
+        "包含某个数",
+        "包含小于某数的数",
+        "包含大于某数的数",
+        "包含偶数",
+        "包含奇数",
+        "空列表",
+        "有重复的数",
+        "不止一个数",
+        "任何输入",
+        "表里没有合适的"
+      ],
+      "effect": [
+        "漏掉了这些数",
+        "把这些数多算了一遍",
+        "把不该算的也算进去了",
+        "结果偏小",
+        "结果偏大",
+        "报错或超时",
+        "只说出错"
+      ]
+    },
+    {
+      "id": "sum",
+      "title": "累加正数",
+      "desc": "计算列表中所有正数的和，忽略 0 和负数。",
+      "func": "sum_pos",
+      "low": -1000,
+      "high": 1000,
+      "kind": "int_list",
+      "feedback": "只有出现负数时，结果才会偏小",
+      "samples": [
+        {
+          "name": "甲",
+          "code": "def sum_pos(a):\n    return sum(a)"
+        },
+        {
+          "name": "乙",
+          "code": "def sum_pos(a):\n    return sum(1 for x in a if x>0)"
+        },
+        {
+          "name": "丙",
+          "code": "def sum_pos(a):\n    return sum(x for x in set(a) if x>0)"
+        }
+      ],
+      "when": [
+        "包含某个数",
+        "包含小于某数的数",
+        "包含大于某数的数",
+        "包含偶数",
+        "包含奇数",
+        "空列表",
+        "有重复的数",
+        "不止一个数",
+        "任何输入",
+        "表里没有合适的"
+      ],
+      "effect": [
+        "漏掉了这些数",
+        "把这些数多算了一遍",
+        "把不该算的也算进去了",
+        "结果偏小",
+        "结果偏大",
+        "报错或超时",
+        "只说出错"
+      ]
+    },
+    {
+      "id": "distinct",
+      "title": "统计不同的数",
+      "desc": "统计列表中一共出现了多少种不同的整数。",
+      "func": "count_distinct",
+      "low": -1000,
+      "high": 1000,
+      "kind": "int_list",
+      "feedback": "没有重复的数时，你的结果是对的",
+      "samples": [
+        {
+          "name": "甲",
+          "code": "def count_distinct(a):\n    return len(a)"
+        },
+        {
+          "name": "乙",
+          "code": "def count_distinct(a):\n    return len({x for x in a if x>=0})"
+        },
+        {
+          "name": "丙",
+          "code": "def count_distinct(a):\n    a[0]\n    return len(set(a))"
+        }
+      ],
+      "when": [
+        "包含某个数",
+        "包含小于某数的数",
+        "包含大于某数的数",
+        "包含偶数",
+        "包含奇数",
+        "空列表",
+        "有重复的数",
+        "不止一个数",
+        "任何输入",
+        "表里没有合适的"
+      ],
+      "effect": [
+        "漏掉了这些数",
+        "把这些数多算了一遍",
+        "把不该算的也算进去了",
+        "结果偏小",
+        "结果偏大",
+        "报错或超时",
+        "只说出错"
+      ]
+    },
+    {
+      "id": "palindrome",
+      "title": "判断回文",
+      "desc": "判断字符串正着读和倒着读是否一样，区分大小写，空字符串算回文。",
+      "func": "is_palindrome",
+      "low": 0,
+      "high": 100,
+      "kind": "text",
+      "feedback": "只有带大写字母的才会判断错",
+      "samples": [
+        {
+          "name": "甲",
+          "code": "def is_palindrome(a):\n    return a.lower()==a.lower()[::-1]"
+        },
+        {
+          "name": "乙",
+          "code": "def is_palindrome(a):\n    return a=='' or a[0]==a[-1]"
+        },
+        {
+          "name": "丙",
+          "code": "def is_palindrome(a):\n    a=a.replace(' ','')\n    return a==a[::-1]"
+        }
+      ],
+      "when": [
+        "包含某个字符",
+        "包含大写字母",
+        "空字符串",
+        "只有一个字符",
+        "长度是奇数",
+        "长度是偶数",
+        "任何输入",
+        "表里没有合适的"
+      ],
+      "effect": [
+        "报错或超时",
+        "只说出错"
+      ]
+    },
+    {
+      "id": "even",
+      "title": "统计偶数",
+      "desc": "统计整数列表中偶数的个数，包含 0 和负偶数。",
+      "func": "count_even",
+      "low": -1000,
+      "high": 1000,
+      "kind": "int_list",
+      "feedback": "有偶数时，结果可能偏小。",
+      "samples": [
+        {
+          "name": "甲",
+          "code": "def count_even(a):\n    return sum(1 for x in a if x % 2)"
+        },
+        {
+          "name": "乙",
+          "code": "def count_even(a):\n    return sum(1 for x in a if x and x % 2 == 0)"
+        },
+        {
+          "name": "丙",
+          "code": "def count_even(a):\n    return sum(1 for x in a if x % 2 == 0)"
+        }
+      ],
+      "when": [
+        "包含某个数",
+        "包含小于某数的数",
+        "包含大于某数的数",
+        "包含偶数",
+        "包含奇数",
+        "空列表",
+        "有重复的数",
+        "不止一个数",
+        "任何输入",
+        "表里没有合适的"
+      ],
+      "effect": [
+        "漏掉了这些数",
+        "把这些数多算了一遍",
+        "把不该算的也算进去了",
+        "结果偏小",
+        "结果偏大",
+        "报错或超时",
+        "只说出错"
+      ]
+    }
+  ]
+}
