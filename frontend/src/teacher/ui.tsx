@@ -24,15 +24,13 @@ const paths = {
 }
 export function Icon({ name, size = 18 }: { name: keyof typeof paths; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
+    strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
 }
 export function Brand() {
   return <div className="brand">
-    <svg width="36" height="34" viewBox="0 0 40 36" fill="none" aria-hidden="true">
-      <path fill="#3069fa" d="M1 3Q11 2 19 9V34Q12 28 1 28Z"/>
-      <path fill="#1848d9" d="M39 3Q29 2 21 9V34Q28 28 39 28Z"/>
-      <path fill="#719eff" d="M21 9Q29 2 39 3L21 23Z"/>
-      <path d="m25 18 3 3 7-9" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="24" height="24" rx="6" fill="#18181b"/>
+      <path d="M7.5 9.5 5 13l2.5 3.5M11.5 13.2 14.2 16l6.3-6.8" stroke="#ffffff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>EduGrade<span>教师工作台</span>
   </div>
 }

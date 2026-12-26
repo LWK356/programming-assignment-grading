@@ -5,16 +5,11 @@ import { blank, demo } from './sample'
 import type { Mode } from './types'
 
 function Papers() {
-  return <svg aria-hidden="true" viewBox="0 0 160 98" width="148" height="90" fill="none">
-    <ellipse cx="79" cy="88" rx="66" ry="6" fill="#e4ebfa"/>
-    <path d="M22 36q-1-6 5-6h27l7 7h66q7 0 6 7l-6 38H28Z" fill="#96b4fa"/>
-    <g transform="rotate(-10 76 53)"><rect x="43" y="12" width="59" height="66" rx="5" fill="white" stroke="#80a3f8" strokeWidth="2"/>
-    <path d="M52 23h26M52 30h34M52 37h31" stroke="#a4bffe" strokeWidth="3" strokeLinecap="round"/></g>
-    <g transform="rotate(9 95 44)"><path d="M77 7h25l14 14v46H72V12q0-5 5-5Z" fill="#fff" stroke="#4880fc" strokeWidth="2"/>
-    <path d="M102 8v13h13" fill="#ccddff" stroke="#4880fc" strokeWidth="2"/>
-    <path d="m86 30-5 5 5 5m14-10 5 5-5 5m-5-13-5 16" stroke="#245ce2" strokeWidth="2.5" strokeLinecap="round"/></g>
-    <path d="M23 51q0-4 5-4h34l7 7h63q5 0 4 5l-6 24q-1 5-7 5H34q-5 0-6-5Z" fill="#3973ee"/>
-    <path d="M65 67h29" stroke="#99c2ff" strokeWidth="4" strokeLinecap="round"/>
+  return <svg aria-hidden="true" viewBox="0 0 56 44" width="56" height="44" fill="none">
+    <rect x="6" y="8" width="32" height="30" rx="4" fill="#f4f4f5" stroke="#d4d4d8" strokeWidth="1.25"/>
+    <rect x="16" y="4" width="34" height="34" rx="4.5" fill="#ffffff" stroke="#52525b" strokeWidth="1.4"/>
+    <path d="m26 17-3.5 3.5L26 24m6-7 3.5 3.5L32 24m-2.2-8-1.6 9" stroke="#18181b" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M23 31h20" stroke="#a1a1aa" strokeWidth="1.35" strokeLinecap="round"/>
   </svg>
 }
 
