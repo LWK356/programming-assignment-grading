@@ -12,7 +12,24 @@ from .codec import decode
 
 MAX_BYTES = 1_000_000
 WRITES = {"/api/new/plan", "/api/new/scan", "/api/new/repair"}
-PUBLIC = {"/api/tasks", "/openapi.json", *WRITES}
+WRITES.update(
+    "/api/book/" + name
+    for name in (
+        "list",
+        "get",
+        "create",
+        "grade",
+        "scan",
+        "suggest",
+        "save",
+        "publish",
+        "release",
+        "withdraw",
+        "result",
+        "csv",
+    )
+)
+PUBLIC = {"/api/tasks", "/openapi.json", "/healthz", "/api/teacher/status", *WRITES}
 log = logging.getLogger("edugrade.http")
 
 
@@ -21,6 +38,8 @@ def error(status: int, detail: str):
 
 
 def from_local_browser(headers: Headers) -> bool:
+    if any(value.lower() == "cross-site" for value in headers.getlist("sec-fetch-site")):
+        return False
     if len(headers.getlist("host")) != 1 or len(headers.getlist("origin")) > 1:
         return False
     host = headers["host"].lower()
@@ -32,7 +51,7 @@ def from_local_browser(headers: Headers) -> bool:
     return origin is None or origin.lower() == "http://" + host
 
 
-async def bounded_body(headers: Headers, receive: Receive):
+async def bounded_body(headers: Headers, receive: Receive, *, cloud: bool = False):
     media = headers.get("content-type", "").split(";", 1)[0].strip().lower()
     size = headers.get("content-length")
     if (
@@ -61,12 +80,19 @@ async def bounded_body(headers: Headers, receive: Receive):
         raise ValueError("请求不是合法的 JSON，或对象存在重复字段") from exc
     if not isinstance(obj, dict):
         raise ValueError("请求体须是 JSON 对象")
+    if (
+        cloud
+        and obj.get("mode") == "model"
+        and headers.getlist("x-edugrade-cloud") != ["confirmed"]
+    ):
+        raise ValueError("云端请求需教师确认，请核对材料允许外发及可能产生的费用")
     return bytes(data)
 
 
 class LocalBoundary:
-    def __init__(self, app: ASGIApp):
+    def __init__(self, app: ASGIApp, cloud: bool = False):
         self.app = app
+        self.cloud = cloud
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
         if scope["type"] != "http":
@@ -83,9 +109,16 @@ class LocalBoundary:
                 response_headers = MutableHeaders(scope=message)
                 response_headers["cache-control"] = "no-store"
                 response_headers["x-content-type-options"] = "nosniff"
+                response_headers["referrer-policy"] = "no-referrer"
                 response_headers["content-security-policy"] = (
                     "default-src 'none'; frame-ancestors 'none'"
                 )
+                if response_headers.get("content-type", "").startswith("text/html"):
+                    response_headers["content-security-policy"] = (
+                        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; "
+                        "script-src 'self'; connect-src 'self'; img-src 'self' data:; "
+                        "style-src 'self' 'unsafe-inline'"
+                    )
             await send(message)
 
         try:
@@ -94,7 +127,7 @@ class LocalBoundary:
             if scope["method"] != "POST" or path not in WRITES:
                 return await self.app(scope, receive, send_response)
             try:
-                body = await bounded_body(headers, receive)
+                body = await bounded_body(headers, receive, cloud=self.cloud)
             except ValueError as exc:
                 return await error(400, str(exc))(scope, receive, send_response)
             if body is None:

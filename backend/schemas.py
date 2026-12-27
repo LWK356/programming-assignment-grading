@@ -135,7 +135,8 @@ class Skipped(Record):
 
 class Question(Record):
     args: Arguments
-    distribution: list[tuple[str, int]]
+    # 运行时 Counter 返回元组，SQLite 中的 JSON 读回来是等价的二元素数组。
+    distribution: list[Annotated[tuple[str, int], Field(strict=False)]]
     split: int
 
 
@@ -146,12 +147,11 @@ class Counts(Record):
     skip: int
 
 
-class ScanResponse(Record):
+class EvidenceReport(Record):
     rows: list[Checked | Skipped]
     questions: list[Question]
     disagreements: int
     counts: Counts
-    token: str = Field(description="只与这份报告配套。重新扫描后用新值")
     known: int
     total: int
     holdout: int
@@ -164,6 +164,10 @@ class ScanResponse(Record):
     relations: Relations
     compare: Compare
     multiple: bool
+
+
+class ScanResponse(EvidenceReport):
+    token: str = Field(description="只与这份报告配套。重新扫描后用新值")
 
 
 class Round(Record):

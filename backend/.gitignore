@@ -10,6 +10,7 @@ htmlcov/
 .cache/
 wheelhouse/
 local/
+private/
 tmp/
 *.log
 *.sqlite*

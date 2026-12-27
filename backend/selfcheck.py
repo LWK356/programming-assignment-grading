@@ -4,6 +4,7 @@ import argparse
 import http.client
 import json
 import socket
+import tempfile
 import threading
 import time
 from contextlib import contextmanager
@@ -12,6 +13,7 @@ from pathlib import Path
 import uvicorn
 
 from .app import create_app
+from .books.check import check_book
 
 EXAMPLES = Path(__file__).with_name("examples")
 HOST = "127.0.0.1"
@@ -141,7 +143,7 @@ def exercise(port, folder=None):
         400,
         "报告已过期，请重新复查",
     )
-    request("没有写分路由", "/api/decision", {}, 404, "没有这个地址")
+    request("没有旧课堂写分路由", "/api/decision", {}, 404, "没有这个地址")
     save(folder, "requests", log)
     print(f"通过  {len(log)} 次真实 HTTP 请求，含预期的 400 和 404。已排除令牌和源码。")
     return log
@@ -155,8 +157,17 @@ def main():
     args = parser.parse_args()
     if args.save:
         args.save.mkdir(parents=True, exist_ok=False)
-    with temporary_server(create_app()) as port:
-        exercise(port, args.save)
+    with tempfile.TemporaryDirectory(prefix="edugrade-check-") as folder:
+        directory = Path(folder)
+        with temporary_server(create_app(data_dir=directory)) as port:
+            exercise(port, args.save)
+            check_book(port)
+        restarted = create_app(data_dir=directory)
+        saved = restarted.state.books.get("demo")
+        require(
+            not saved["published"] and saved["marks"]["S02"]["score"] == 97, "重启后批改记录不一致"
+        )
+        print("通过  重启后可读回 SQLite 草稿和撤回状态。自检用临时数据库随后清理。")
 
 
 if __name__ == "__main__":

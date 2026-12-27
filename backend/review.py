@@ -55,9 +55,30 @@ class ReviewService:
         with self._operation():
             return planning.plan(self.model, task, mode)
 
-    def scan(self, batch: dict):
+    def grade(self, task: dict, students: dict):
         with self._operation():
-            return self._scan(batch)
+            s = prepare(task)
+            tests, _ = cases(s, [], originals_only=True)
+            return audit(s, students, ["output"], tests)["rows"]
+
+    def draft(self, messages, schema):
+        with self._operation():
+            return self.model.ask(messages, schema, temp=0.2, max_tokens=450)
+
+    def scan(self, batch: dict):
+        with self.staged_scan(batch) as report:
+            return report
+
+    @contextmanager
+    def staged_scan(self, batch: dict):
+        """先产生复核证据。仅在调用方成功保存后才开放试改，冲突不挤掉旧令牌。"""
+        with self._operation():
+            evidence, snapshot = self._scan(batch)
+            token = secrets.token_urlsafe(18)
+            yield {**evidence, "token": token}
+            if len(self._reports) >= MAX_REPORTS:
+                self._reports.pop(next(iter(self._reports)))
+            self._reports[token] = snapshot
 
     def _scan(self, batch):
         need(batch.get("confirmed") is True, "请确认可信来源、工具和输入域")
@@ -86,15 +107,9 @@ class ReviewService:
         visible = [z for z in visible if z["source"] != "补测" or dump(z["args"]) not in keys]
         result = audit(s, students, tools, visible)
 
-        token = secrets.token_urlsafe(18)
-        if len(self._reports) >= MAX_REPORTS:
-            self._reports.pop(next(iter(self._reports)))
-        self._reports[token] = Report(
-            self._clock(), s, tools, students, visible, hidden, result["rows"]
-        )
+        snapshot = Report(self._clock(), s, tools, students, visible, hidden, result["rows"])
         return {
             **result,
-            "token": token,
             "known": sum("expected" in z for z in visible),
             "total": len(visible),
             "holdout": len(hidden),
@@ -107,7 +122,7 @@ class ReviewService:
             "relations": s["relations"],
             "compare": s["compare"],
             "multiple": s["multiple"],
-        }
+        }, snapshot
 
     def repair(self, token: str, sid: str, mode: str, code: str | None = None):
         with self._operation():

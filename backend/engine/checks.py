@@ -9,11 +9,13 @@ from .spec import dump, need, propose
 from .typed import accept
 
 
-def cases(s, probes):
-    visible, hidden = propose(s, probes)
+def cases(s, probes, *, originals_only=False):
+    # 全班初评只跑原测，复用下面的参考解冲突和正逆序稳定性检查。
+    visible, hidden = ([], []) if originals_only else propose(s, probes)
     fixed = [
         dict(z, source=t)
         for k, t in [("tests", "原测"), ("confirmed", "教师补测"), ("reserve", "留出")]
+        if not originals_only or k == "tests"
         for z in s[k]
     ]
     checks = [{"args": x, "source": "补测"} for x in visible]

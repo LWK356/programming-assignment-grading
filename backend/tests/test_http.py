@@ -33,9 +33,27 @@ def manual(token, code, sid="S02"):
     return {"token": token, "id": sid, "mode": "manual", "code": code}
 
 
-def test_four_routes_and_proxy(api, batch, expected):
+def test_teacher_routes_and_proxy(api, batch, expected):
     doc = success(api.get("/openapi.json"))
-    assert set(doc["paths"]) == {"/api/tasks", PLAN, SCAN, REPAIR}
+    books = {
+        "/api/book/" + name
+        for name in (
+            "list",
+            "get",
+            "create",
+            "grade",
+            "scan",
+            "suggest",
+            "save",
+            "publish",
+            "release",
+            "withdraw",
+            "result",
+            "csv",
+        )
+    }
+    assert set(doc["paths"]) == {"/api/tasks", PLAN, SCAN, REPAIR, "/api/teacher/status"} | books
+    assert all("422" not in doc["paths"][path]["post"]["responses"] for path in books)
     assert "422" not in doc["paths"][SCAN]["post"]["responses"]
     headers = {"host": "127.0.0.1:5173", "origin": "http://127.0.0.1:5173"}
     result = success(api.get("/api/tasks", headers=headers))

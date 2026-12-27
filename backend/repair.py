@@ -61,8 +61,9 @@ def _round(model, s, tools, original, visible, turn, messages, manual):
     if messages is None:
         group = [candidate(0)]
     else:
-        with ThreadPoolExecutor(max_workers=CANDIDATES) as pool:
-            group = list(pool.map(candidate, range(CANDIDATES)))
+        width = min(CANDIDATES, getattr(model, "width", CANDIDATES))
+        with ThreadPoolExecutor(max_workers=width) as pool:
+            group = list(pool.map(candidate, range(width)))
     if all(x.get("unavailable") for x in group):
         raise ModelError(group[0]["error"])
     usable = [x for x in group if "result" in x]

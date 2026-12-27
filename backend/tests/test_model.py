@@ -23,7 +23,7 @@ def content(obj):
 
 
 @pytest.fixture
-def local_stub(open_client, expected):
+def local_stub(open_client, expected, tmp_path):
     """内存记录只在单个测试内用于核对请求白名单，结束即销毁。"""
     stub = SimpleNamespace(calls=[], model="edugrade-base", http_status=200, wait=None)
     stub.respond = lambda request: expected("upstream-plan-result")
@@ -59,7 +59,7 @@ def local_stub(open_client, expected):
         t.start()
         try:
             config = LocalModel("edugrade-base", server.server_port, timeout=2)
-            with open_client(create_app(config)) as api:
+            with open_client(create_app(config, data_dir=tmp_path)) as api:
                 stub.api = api
                 yield stub
         finally:
@@ -286,7 +286,71 @@ def test_model_check_uses_only_synthetic_data(local_stub, expected):
 
 
 def test_opt_in_model_cli():
-    assert parse_args([]) == (6006, LocalModel())
+    assert parse_args([]) == (6006, LocalModel(), None)
     assert parse_args(
         ["--model", "local", "--model-url", "http://localhost:30001/v1/chat/completions"]
-    ) == (6006, LocalModel("local", 30001))
+    ) == (6006, LocalModel("local", 30001), None)
+
+
+def test_gradebook_suggestion_and_status_use_one_submission(local_stub, batch):
+    stub = local_stub
+    api = stub.api
+    status = "/api/teacher/status"
+    first = api.get(status).json()["model"]
+    assert first["configured"] and not first["ok"] and first["attempts"] == 0
+    assert first["provider"] == "sglang" and not stub.calls
+    task = batch["task"]
+    task["reference"] += "\n    # PRIVATE_REFERENCE"
+    task["reserve"] = [{"args": [31], "expected": True}]
+    batch["students"]["S01"] += "\n    # PRIVATE_OTHER"
+    key = api.post(
+        "/api/book/create",
+        json={"task": task, "students": batch["students"], "course": "PRIVATE_CLASS"},
+    ).json()["id"]
+    scan = api.post("/api/book/scan", json={**batch, "book": key, "rev": 1}).json()
+    request = {"book": key, "rev": 2, "sid": "S02", "mode": "model"}
+    stub.respond = lambda req: content({"feedback": "请再尝试一个边界输入。"})
+    draft = api.post("/api/book/suggest", json=request)
+    assert draft.status_code == 200 and draft.json()["text"] == "请再尝试一个边界输入。"
+    assert len(stub.calls) == 1
+    messages = stub.calls[0][1]["messages"]
+    data = json.loads(messages[1]["content"])
+    assert set(data) == {
+        "function",
+        "prompt",
+        "rubric",
+        "code",
+        "visible_evidence",
+        "passed",
+        "total",
+    }
+    assert data["passed"] == 2 and data["code"] == batch["students"]["S02"]
+    # 该样例补充 reserve 后，固定种子也将 14 分配给留出组，不能向模型公开。
+    assert data["visible_evidence"] == []
+    for secret in [
+        key,
+        "PRIVATE_CLASS",
+        "PRIVATE_OTHER",
+        "PRIVATE_REFERENCE",
+        "S02",
+        "[31]",
+        scan["report"]["token"],
+    ]:
+        assert secret not in str(messages)
+    ok = api.get(status).json()["model"]
+    assert ok["ok"] and ok["attempts"] == ok["valid_responses"] == 1
+    for bad in [{"feedback": "  "}, {"feedback": True}, {"score": 100, "feedback": "不能自动发布"}]:
+        stub.respond = lambda req, bad=bad: content(bad)
+        assert api.post("/api/book/suggest", json=request).status_code == 502
+    assert api.post("/api/book/suggest", json=dict(request, mode="rule")).status_code == 200
+    assert api.post("/api/book/get", json={"book": key}).json() == scan["book"]
+    report = api.get(status).json()["model"]
+    assert report["attempts"] == 4 and report["valid_responses"] == 2 and not report["ok"]
+    assert len(stub.calls) == 4
+    task["confirmed"] = [{"args": [14], "expected": False}]
+    scanned = api.post("/api/book/scan", json=dict(batch, book=key, rev=2)).json()
+    assert scanned["report"]["rows"][1]["hits"][0]["source"] == "教师补测"
+    stub.respond = lambda req: content({"feedback": "请再验证第 14 天。"})
+    assert api.post("/api/book/suggest", json=dict(request, rev=3)).status_code == 200
+    data = json.loads(stub.calls[-1][1]["messages"][1]["content"])
+    assert data["visible_evidence"][0]["args"] == [14] and "[31]" not in str(data)

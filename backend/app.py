@@ -1,15 +1,22 @@
-"""四个教师端接口。只管 HTTP 转换，实际的业务流程在 review.py。"""
+"""教师台 HTTP 入口。独立质检和课程成绩册复用同一套受限执行与模型服务。"""
 
 import json
+import sqlite3
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from starlette.exceptions import HTTPException
 
 from . import schemas as api
+from .books.routes import routes
+from .books.store import DEFAULT_DATA, BookStore
 from .boundary import LocalBoundary, error
+from .cloud import CloudModel
 from .model import LocalModel, ModelError
+from .preview import UI, mount_preview
+from .provider import TeacherModel
 from .review import ReviewService
 
 CATALOG = Path(__file__).with_name("data") / "legacy-tasks.json"
@@ -21,7 +28,7 @@ ERRORS = {
     "4XX": {"model": api.Error, "description": "地址或方法不正确"},
     500: {"model": api.Error, "description": "服务异常"},
 }
-MODEL_ERRORS = {502: {"model": api.Error, "description": "本机模型不可用或协议不匹配"}}
+MODEL_ERRORS = {502: {"model": api.Error, "description": "模型不可用或协议不匹配"}}
 
 
 def _invalid_request(request: Request, exc: RequestValidationError):
@@ -32,6 +39,16 @@ def _invalid_request(request: Request, exc: RequestValidationError):
         return error(400, "请核对题包的函数、测试、参考解和输入域格式")
     messages = {
         "task": "请上传作业",
+        "book": "请选择作业",
+        "rev": "需要最新的作业版本号，请刷新",
+        "confirm": "请核对并确认本次操作",
+        "trusted": "请确认代码来源可信且处于隔离练习环境",
+        "score": "请填写 0 至 100 的分数",
+        "sid": "提交编号不存在",
+        "ids": "请确认发布范围",
+        "course": "课程名需要 1 至 60 字",
+        "comment": "评语最长 1200 字",
+        "key": "请使用当前有效的成绩单链接",
         "confirmed": "请确认可信来源、工具和输入域",
         "tools": "含未授权的工具",
         "students": "每批需有 1 至 200 个不重名的提交，每份最多 10000 字",
@@ -45,27 +62,50 @@ def _invalid_request(request: Request, exc: RequestValidationError):
     return error(400, messages.get(field, "请求参数不符合接口约定"))
 
 
-def create_app(model: LocalModel | None = None) -> FastAPI:
+def create_app(
+    model: LocalModel | CloudModel | None = None,
+    *,
+    data_dir: Path | None = None,
+    preview_dir: Path | None = None,
+) -> FastAPI:
     app = FastAPI(
-        title="EduGrade 教师端复查",
-        version="0.1.0",
-        description="赛前本机联调。先 plan，再确认并 scan，最后用对应 token 和 id 试改。",
+        title="EduGrade 教师端 · Team83",
+        version="0.2.0",
+        description="赛前本机联调。独立质检不入库。成绩册写操作需使用最新 rev，发布须教师确认。",
         responses=ERRORS,
         docs_url=None,
         redoc_url=None,
         redirect_slashes=False,
     )
-    app.add_middleware(LocalBoundary)
+    app.add_middleware(LocalBoundary, cloud=isinstance(model, CloudModel))
     app.add_exception_handler(RequestValidationError, _invalid_request)
-    service = ReviewService(model or LocalModel())
+    service = ReviewService(TeacherModel(model or LocalModel()))
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     app.state.review = service
+    app.state.books = BookStore(data_dir or DEFAULT_DATA)
+    app.include_router(routes(app.state.books, service))
+    mount_preview(app, service.model, preview_dir or UI)
+
+    @app.get("/healthz", include_in_schema=False)
+    def health():
+        return {"ok": True, "app": "EduGrade-Team83"}
 
     @app.exception_handler(HTTPException)
     async def routing_error(_request, exc):
         if exc.status_code in (404, 405):
             return error(404, "没有这个地址")
         return error(exc.status_code, "请求不符合接口约定")
+
+    @app.exception_handler(sqlite3.Error)
+    async def database_error(_request, exc):
+        if getattr(exc, "sqlite_errorcode", None) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            return error(500, "成绩册暂时被占用，请先刷新核对再重试")
+        return error(500, "成绩册读写失败，请保留数据库并检查存储目录")
+
+    @app.exception_handler(ValidationError)
+    async def invalid_record(_request, _exc):
+        # 内部结构异常可能含原稿、成绩和凭据，不能把异常详情序列化给页面。
+        return error(500, "记录结构不符合约定，请保留原文件并检查版本")
 
     @app.exception_handler(ValueError)
     async def business_error(_request, exc):

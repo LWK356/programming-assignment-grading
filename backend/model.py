@@ -23,6 +23,12 @@ class LocalModel:
     port: int = 30000
     timeout: int = 120
 
+    request_limit = None
+
+    @property
+    def provider(self):
+        return "sglang" if self.name else "cpu"
+
     def __post_init__(self):
         if self.name and not re.fullmatch(r"[\w./-]{1,128}", self.name):
             raise ValueError("请使用简短的模型服务别名")
@@ -93,7 +99,11 @@ class LocalModel:
         if seed is not None:
             payload["seed"] = seed
         start = time.monotonic()
-        stage = "plan" if seed is None else "repair"
+        stage = (
+            "suggest"
+            if "feedback" in schema["properties"]
+            else ("plan" if seed is None else "repair")
+        )
         try:
             result = self._request(payload)
             try:
