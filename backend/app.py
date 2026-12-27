@@ -1,6 +1,8 @@
-"""四个教师端接口。只管 HTTP 转换，实际的业务流程在 review.py。"""
+"""EduGrade 本机联调入口。教师复查与学生练习共享 HTTP 边界，业务数据分别管理。"""
 
 import json
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -11,6 +13,9 @@ from . import schemas as api
 from .boundary import LocalBoundary, error
 from .model import LocalModel, ModelError
 from .review import ReviewService
+from .student import api as student
+from .student.errors import Fault
+from .student.store import Store, now_local
 
 CATALOG = Path(__file__).with_name("data") / "legacy-tasks.json"
 
@@ -25,6 +30,8 @@ MODEL_ERRORS = {502: {"model": api.Error, "description": "本机模型不可用�
 
 
 def _invalid_request(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith(student.PREFIX + "/"):
+        return student.invalid(exc)
     detail = exc.errors()[0]
     loc = detail["loc"]
     field = loc[1] if len(loc) > 1 else ""
@@ -45,12 +52,16 @@ def _invalid_request(request: Request, exc: RequestValidationError):
     return error(400, messages.get(field, "请求参数不符合接口约定"))
 
 
-def create_app(model: LocalModel | None = None) -> FastAPI:
+def create_app(
+    model: LocalModel | None = None,
+    *,
+    student_db: Path | None = None,
+    clock: Callable[[], datetime] = now_local,
+) -> FastAPI:
     app = FastAPI(
-        title="EduGrade 教师端复查",
-        version="0.1.0",
-        description="赛前本机联调。先 plan，再确认并 scan，最后用对应 token 和 id 试改。",
-        responses=ERRORS,
+        title="EduGrade 教师复查与学生练习",
+        version="0.2.0",
+        description="赛前本机联调。学生练习使用独立会话，教师复查仍由人工确认后运行。",
         docs_url=None,
         redoc_url=None,
         redirect_slashes=False,
@@ -60,22 +71,37 @@ def create_app(model: LocalModel | None = None) -> FastAPI:
     service = ReviewService(model or LocalModel())
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     app.state.review = service
+    app.state.student = Store(student_db, clock)
+    app.include_router(student.router(app.state.student))
+
+    @app.exception_handler(Fault)
+    async def student_error(_request, exc):
+        return exc.response()
 
     @app.exception_handler(HTTPException)
     async def routing_error(_request, exc):
+        if _request.url.path.startswith(student.PREFIX + "/"):
+            return Fault(404, "NOT_FOUND", "没有这个地址。").response()
         if exc.status_code in (404, 405):
             return error(404, "没有这个地址")
         return error(exc.status_code, "请求不符合接口约定")
 
     @app.exception_handler(ValueError)
     async def business_error(_request, exc):
+        if _request.url.path.startswith(student.PREFIX + "/"):
+            return Fault(400, "INVALID_REQUEST", "请求不符合接口约定。").response()
         return error(400, str(exc))
 
     @app.exception_handler(ModelError)
     async def upstream_error(_request, exc):
         return error(502, str(exc))
 
-    @app.get("/api/tasks", response_model=api.TasksResponse, summary="读取本机模型状态和旧演示题")
+    @app.get(
+        "/api/tasks",
+        response_model=api.TasksResponse,
+        responses=ERRORS,
+        summary="读取本机模型状态和旧演示题",
+    )
     def tasks():
         return {**catalog, "model": service.model.status()}
 
@@ -83,7 +109,7 @@ def create_app(model: LocalModel | None = None) -> FastAPI:
     @app.post(
         "/api/new/plan",
         response_model=api.PlanResponse,
-        responses=MODEL_ERRORS,
+        responses=ERRORS | MODEL_ERRORS,
         summary="提出工具和输入建议，等待教师确认",
     )
     def plan(body: api.PlanRequest):
@@ -92,6 +118,7 @@ def create_app(model: LocalModel | None = None) -> FastAPI:
     @app.post(
         "/api/new/scan",
         response_model=api.ScanResponse,
+        responses=ERRORS,
         summary="全班复查、搁置或恢复，生成一份新报告",
     )
     def scan(body: api.ScanRequest):
@@ -101,7 +128,7 @@ def create_app(model: LocalModel | None = None) -> FastAPI:
     @app.post(
         "/api/new/repair",
         response_model=api.Verified | api.Rejected,
-        responses=MODEL_ERRORS,
+        responses=ERRORS | MODEL_ERRORS,
         summary="试改一份提交，用可见和独立留出测试复验",
     )
     def repair(body: api.RepairRequest):

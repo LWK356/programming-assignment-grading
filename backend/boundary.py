@@ -9,6 +9,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .codec import decode
+from .student.errors import Fault
 
 MAX_BYTES = 1_000_000
 WRITES = {"/api/new/plan", "/api/new/scan", "/api/new/repair"}
@@ -32,9 +33,11 @@ def from_local_browser(headers: Headers) -> bool:
     return origin is None or origin.lower() == "http://" + host
 
 
-async def bounded_body(headers: Headers, receive: Receive):
+async def bounded_body(headers: Headers, receive: Receive, *, student: bool = False):
     media = headers.get("content-type", "").split(";", 1)[0].strip().lower()
     size = headers.get("content-length")
+    if student and size and re.fullmatch(r"[0-9]{1,10}", size) and int(size) > 65536:
+        raise Fault(413, "REQUEST_TOO_LARGE", "请求不能超过 64 KB。")
     if (
         len(headers.getlist("content-type")) != 1
         or media != "application/json"
@@ -48,6 +51,8 @@ async def bounded_body(headers: Headers, receive: Receive):
         part = await receive()
         if part["type"] == "http.disconnect":
             return None
+        if student and len(data) + len(part["body"]) > 65536:
+            raise Fault(413, "REQUEST_TOO_LARGE", "请求不能超过 64 KB。")
         if len(data) + len(part["body"]) >= MAX_BYTES:
             raise ValueError("请求要用 JSON，且不超过 1MB")
         data.extend(part["body"])
@@ -74,7 +79,13 @@ class LocalBoundary:
         start, status = monotonic(), 0
         headers = Headers(scope=scope)
         path = scope["path"]
-        route = path if path in PUBLIC else "unknown"
+        student = path.startswith("/api/v1/")
+        route = "student" if student else path if path in PUBLIC else "unknown"
+
+        def reject(code, name, detail):
+            if student:
+                return Fault(code, name, detail).response()
+            return error(code, detail)
 
         async def send_response(message: Message):
             nonlocal status
@@ -90,13 +101,17 @@ class LocalBoundary:
 
         try:
             if not from_local_browser(headers):
-                return await error(403, "请从本机同一端口打开网页")(scope, receive, send_response)
-            if scope["method"] != "POST" or path not in WRITES:
+                return await reject(403, "FORBIDDEN", "请从本机同一端口打开网页")(
+                    scope, receive, send_response
+                )
+            if scope["method"] != "POST" or (path not in WRITES and not student):
                 return await self.app(scope, receive, send_response)
             try:
-                body = await bounded_body(headers, receive)
+                body = await bounded_body(headers, receive, student=student)
+            except Fault as exc:
+                return await exc.response()(scope, receive, send_response)
             except ValueError as exc:
-                return await error(400, str(exc))(scope, receive, send_response)
+                return await reject(400, "INVALID_REQUEST", str(exc))(scope, receive, send_response)
             if body is None:
                 return None
             # 按 ASGI 协议把检查过的请求交给 FastAPI，保留自动文档和类型校验。
@@ -114,7 +129,9 @@ class LocalBoundary:
             # 禁止记录请求体或异常正文，其中可能含代码、身份或 token。
             log.error("route=%s failure=%s", route, type(exc).__name__)
             if not status:
-                return await error(500, "服务处理异常，请稍后重试")(scope, receive, send_response)
+                return await reject(500, "INTERNAL_ERROR", "服务处理异常，请稍后重试")(
+                    scope, receive, send_response
+                )
             raise
         finally:
             log.info("route=%s status=%d ms=%d", route, status, round((monotonic() - start) * 1000))
