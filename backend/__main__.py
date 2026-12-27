@@ -1,4 +1,4 @@
-"""在仓库根目录运行 python -m backend。默认只在本机提供 CPU 复查。"""
+"""在仓库根目录运行 python -m backend。仅供本机教师复查和学生练习。"""
 
 import argparse
 import logging
@@ -8,10 +8,11 @@ import uvicorn
 
 from .app import create_app
 from .model import LocalModel
+from .pages import DIST
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="EduGrade 本机教师端后端")
+    parser = argparse.ArgumentParser(description="EduGrade 本机教师复查和学生练习")
     parser.add_argument("--port", type=int, default=6006, help="业务服务端口，默认 6006")
     parser.add_argument("--model", default="", help="本机 SGLang 模型别名，留空时只使用 CPU 规则")
     parser.add_argument("--timeout", type=int, default=120, help="模型请求超时秒数")
@@ -43,6 +44,8 @@ def main():
     logging.getLogger("edugrade").info(
         "127.0.0.1:%d mode=%s", port, "local-model-enabled" if model.name else "cpu-only"
     )
+    if (DIST / "student.html").is_file():
+        logging.getLogger("edugrade").info("Student: http://127.0.0.1:%d/student.html", port)
     uvicorn.run(
         create_app(model),
         host="127.0.0.1",

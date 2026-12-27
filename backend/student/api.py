@@ -12,7 +12,7 @@ from fastapi.security import APIKeyCookie
 from . import learning, records, schemas, submissions
 from .errors import Fault
 from .evaluator import trial
-from .store import Session, Store
+from .store import Session, Store, login_required
 
 PREFIX = "/api/v1"
 COOKIE = "edu_session"
@@ -36,8 +36,10 @@ def write_session(request: Request, cookie: Cookie, token: Token) -> Session:
 Writer = Annotated[Session, Depends(write_session)]
 
 
-def invalid(exc: RequestValidationError):
+def invalid(request: Request, exc: RequestValidationError):
     # 只回传受支持的字段名。Pydantic 默认错误还会回显原始输入。
+    if request.url.path != PREFIX + "/practice/session" and not request.cookies.get(COOKIE):
+        return login_required().response()
     errors = exc.errors()
     location = errors[0]["loc"]
     if "X-CSRF-Token" in location:

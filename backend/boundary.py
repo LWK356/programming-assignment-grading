@@ -2,6 +2,7 @@
 
 import logging
 import re
+from secrets import token_hex
 from time import monotonic
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -9,6 +10,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .codec import decode
+from .pages import PAGES
 from .student.errors import Fault
 
 MAX_BYTES = 1_000_000
@@ -80,6 +82,7 @@ class LocalBoundary:
         headers = Headers(scope=scope)
         path = scope["path"]
         student = path.startswith("/api/v1/")
+        request_id = token_hex(12) if student else "-"
         route = "student" if student else path if path in PUBLIC else "unknown"
 
         def reject(code, name, detail):
@@ -88,15 +91,22 @@ class LocalBoundary:
             return error(code, detail)
 
         async def send_response(message: Message):
-            nonlocal status
+            nonlocal status, request_id
             if message["type"] == "http.response.start":
                 status = message["status"]
                 response_headers = MutableHeaders(scope=message)
+                if student:
+                    request_id = response_headers.setdefault("X-Request-ID", request_id)
                 response_headers["cache-control"] = "no-store"
                 response_headers["x-content-type-options"] = "nosniff"
-                response_headers["content-security-policy"] = (
-                    "default-src 'none'; frame-ancestors 'none'"
-                )
+                policy = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+                if path in PAGES:
+                    policy += (
+                        "; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self';"
+                        " img-src 'self' data:; connect-src 'self'; form-action 'none'"
+                    )
+                response_headers["content-security-policy"] = policy
+                response_headers["referrer-policy"] = "no-referrer"
             await send(message)
 
         try:
@@ -134,4 +144,10 @@ class LocalBoundary:
                 )
             raise
         finally:
-            log.info("route=%s status=%d ms=%d", route, status, round((monotonic() - start) * 1000))
+            log.info(
+                "route=%s status=%d ms=%d request_id=%s",
+                route,
+                status,
+                round((monotonic() - start) * 1000),
+                request_id,
+            )

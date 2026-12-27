@@ -230,6 +230,8 @@ def test_isolation_csrf_and_cookie_expiry(student, correct):
         )
         student.check(resp, 403)
     with httpx.Client(base_url=http.base_url, trust_env=False) as other:
+        denied = student.check(other.post("/api/v1" + HISTORY, json=SUBMIT), 401)
+        assert denied["code"] == "UNAUTHENTICATED"
         for path in (READ, HISTORY, "/me"):
             assert student.check(other.get("/api/v1" + path), 401)["code"] == "UNAUTHENTICATED"
         profile = student.check(other.post("/api/v1" + SESSION, json={}), 200)

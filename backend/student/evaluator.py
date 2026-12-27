@@ -110,7 +110,7 @@ def check_input(item: Exercise, values: list[int]) -> None:
         raise Fault(
             422,
             "OUT_OF_DOMAIN",
-            f"请输入 {item.low} 到 {item.high} 之间的整数，最多 100 个。",
+            f"请输入 {item.low} 到 {item.high} 之间的整数。",
             "input",
         )
 

@@ -22,10 +22,12 @@ class StudentClient:
     def check(result, expect):
         assert result.status_code == expect, result.text[:180]
         assert result.headers["cache-control"] == "no-store"
+        assert result.headers["x-request-id"]
         data = result.json()
         if expect >= 400:
             assert set(data) <= {"code", "message", "retryable", "request_id", "field"}
             assert data["request_id"] and data["message"]
+            assert result.headers["x-request-id"] == data["request_id"]
             assert data["retryable"] is (expect in (429, 500, 503))
         return data
 

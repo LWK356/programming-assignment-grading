@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from . import schemas as api
 from .boundary import LocalBoundary, error
 from .model import LocalModel, ModelError
+from .pages import DIST, install_pages
 from .review import ReviewService
 from .student import api as student
 from .student.errors import Fault
@@ -31,7 +32,7 @@ MODEL_ERRORS = {502: {"model": api.Error, "description": "本机模型不可用�
 
 def _invalid_request(request: Request, exc: RequestValidationError):
     if request.url.path.startswith(student.PREFIX + "/"):
-        return student.invalid(exc)
+        return student.invalid(request, exc)
     detail = exc.errors()[0]
     loc = detail["loc"]
     field = loc[1] if len(loc) > 1 else ""
@@ -57,6 +58,7 @@ def create_app(
     *,
     student_db: Path | None = None,
     clock: Callable[[], datetime] = now_local,
+    pages: Path | None = DIST,
 ) -> FastAPI:
     app = FastAPI(
         title="EduGrade 教师复查与学生练习",
@@ -134,4 +136,6 @@ def create_app(
     def repair(body: api.RepairRequest):
         return service.repair(body.token, body.id, body.mode, body.code)
 
+    if pages is not None:
+        install_pages(app, pages)
     return app

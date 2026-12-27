@@ -21,7 +21,9 @@ class Fault(Exception):
         }
         if self.field:
             data["field"] = self.field
-        return JSONResponse(data, status_code=self.status)
+        return JSONResponse(
+            data, status_code=self.status, headers={"X-Request-ID": data["request_id"]}
+        )
 
 
 def missing() -> Fault:
