@@ -56,6 +56,7 @@ class Work:
     db: sqlite3.Connection
     owner: str
     now: str
+    classroom: bool = False
 
     def once(self, key: str, action: str, fields: dict, operation: Callable[[], dict]) -> dict:
         """同一次按钮动作即使网络断开也只写一次。先查回执再看时限或版本。"""
@@ -77,9 +78,17 @@ class Work:
 
 
 class Store:
-    def __init__(self, path: Path | None = None, clock: Callable[[], datetime] = now_local):
+    def __init__(
+        self,
+        path: Path | None = None,
+        clock: Callable[[], datetime] = now_local,
+        *,
+        classroom: bool = False,
+    ):
         self.path = Path(path or os.environ.get("EDUGRADE_STUDENT_DB") or DB)
         self.clock = clock
+        self.classroom = classroom
+        self.cookie_name = "edu_room_session" if classroom else "edu_session"
         self.ready = False
         self._lock = Lock()
 
@@ -114,8 +123,7 @@ class Store:
         except (sqlite3.OperationalError, OSError) as exc:
             raise Fault(503, "UNAVAILABLE", "服务暂时不可用，请稍后重试。") from exc
 
-    @staticmethod
-    def _profile(db: sqlite3.Connection, cookie: str, now: str) -> dict | None:
+    def _profile(self, db: sqlite3.Connection, cookie: str, now: str) -> dict | None:
         if not cookie or len(cookie) > 128:
             return None
         row = db.execute(
@@ -125,6 +133,7 @@ class Store:
         if row:
             return {
                 "user_id": row["owner"],
+                "classroom": self.classroom,
                 "display_name": "练习同学",
                 "roles": ["student"],
                 "csrf_token": csrf(cookie),
@@ -166,4 +175,4 @@ class Store:
                 session.csrf_token.encode(), profile["csrf_token"].encode()
             ):
                 raise Fault(403, "CSRF_INVALID", "会话校验失败，请刷新后再操作。")
-            yield Work(db, profile["user_id"], now)
+            yield Work(db, profile["user_id"], now, self.classroom)

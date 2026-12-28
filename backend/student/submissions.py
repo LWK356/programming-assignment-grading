@@ -1,5 +1,6 @@
 """提交的写入边界。除精确的同键重试外，每次确认都重新校验版本、时间和剩余次数。"""
 
+from ..classroom.delivery import deliver
 from . import learning, records
 from .errors import Fault
 from .evaluator import grade
@@ -59,4 +60,6 @@ def submit(work: Work, key: str, body: dict) -> dict:
         work.db.execute("UPDATE learning_rounds SET rev=rev+1 WHERE round_id=?", (parent,))
     elif summary["status"] == "passed":
         learning.start(work, item, submission_id, body["source"])
+    if work.classroom and not item.parent:
+        deliver(work, item, summary, public_results, body["source"])
     return records.detail(work, submission_id)

@@ -4,8 +4,10 @@ import sqlite3
 from contextlib import closing, contextmanager
 from uuid import uuid4
 
+import httpx
 import pytest
 from backend.app import create_app
+from backend.classroom.access import Classroom
 from backend.student.catalog import ITEMS
 
 API = "/api/v1"
@@ -71,3 +73,28 @@ def student(open_client, app_db):
 @pytest.fixture
 def correct():
     return ITEMS["I1"].starter.replace("> 60", ">= 60")
+
+
+@pytest.fixture
+def room_clients(tmp_path, open_client):
+    @contextmanager
+    def start(*, token=None):
+        room = Classroom()
+        app = create_app(classroom=room, data_dir=tmp_path)
+        with (
+            open_client(app) as http,
+            httpx.Client(base_url=http.base_url, timeout=30, trust_env=False) as other,
+            httpx.Client(
+                base_url=f"http://localhost:{http.base_url.port}", timeout=30, trust_env=False
+            ) as teacher,
+        ):
+            if token:
+                http.cookies.set("edu_room_session", token)
+            assert teacher.post("/api/teacher/login", json={"code": room.code}).status_code == 200
+            yield (
+                StudentClient(http, app.state.student.path),
+                StudentClient(other, app.state.student.path),
+                teacher,
+            )
+
+    return start

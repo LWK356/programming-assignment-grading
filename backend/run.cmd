@@ -11,6 +11,8 @@ if not exist "%PY%" (
 if /i "%~1"=="check" goto check
 if /i "%~1"=="student-check" goto student
 if /i "%~1"=="student" goto openstudent
+if /i "%~1"=="classroom" goto classroom
+if /i "%~1"=="classroom-check" goto classroomcheck
 if /i "%~1"=="test" goto tests
 "%PY%" -E -s -B -X utf8 -m backend %*
 goto result
@@ -22,6 +24,12 @@ goto result
 goto result
 :openstudent
 "%PY%" -E -s -B -X utf8 -m backend.student.launch
+goto result
+:classroom
+"%PY%" -E -s -B -X utf8 -m backend.classroom %2 %3 %4 %5 %6 %7 %8 %9
+goto result
+:classroomcheck
+"%PY%" -E -s -B -X utf8 -m backend.classroom.check
 goto result
 :tests
 "%PY%" -E -s -B -X utf8 -m pytest -q backend\tests --tb=short

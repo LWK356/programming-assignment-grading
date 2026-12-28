@@ -9,11 +9,12 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from .classroom.access import LOGIN, Classroom
 from .codec import decode
 from .student.errors import Fault
 
 MAX_BYTES = 1_000_000
-WRITES = {"/api/new/plan", "/api/new/scan", "/api/new/repair"}
+WRITES = {LOGIN, "/api/new/plan", "/api/new/scan", "/api/new/repair"}
 WRITES.update(
     "/api/book/" + name
     for name in (
@@ -98,7 +99,8 @@ async def bounded_body(
 
 
 class LocalBoundary:
-    def __init__(self, app: ASGIApp, cloud: bool = False):
+    def __init__(self, app: ASGIApp, cloud: bool = False, classroom: Classroom | None = None):
+        self.classroom = classroom
         self.app = app
         self.cloud = cloud
 
@@ -141,6 +143,10 @@ class LocalBoundary:
                 return await reject(403, "FORBIDDEN", "请从本机同一端口打开网页")(
                     scope, receive, send_response
                 )
+            if self.classroom:
+                rejected = self.classroom.gate(scope)
+                if rejected is not None:
+                    return await rejected(scope, receive, send_response)
             if scope["method"] != "POST" or (path not in WRITES and not student):
                 return await self.app(scope, receive, send_response)
             try:

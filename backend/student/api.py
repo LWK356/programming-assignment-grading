@@ -9,14 +9,12 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.security import APIKeyCookie
 
-from . import learning, records, schemas, submissions
+from . import inbox, learning, records, schemas, submissions
 from .errors import Fault
 from .evaluator import trial
 from .store import Session, Store, login_required
 
 PREFIX = "/api/v1"
-COOKIE = "edu_session"
-Cookie = Annotated[str | None, Depends(APIKeyCookie(name=COOKIE, auto_error=False))]
 Key = Annotated[
     str, Header(alias="Idempotency-Key", min_length=8, max_length=100, pattern=r"^[!-~]+$")
 ]
@@ -27,18 +25,11 @@ ERRORS = {
 }
 
 
-def write_session(request: Request, cookie: Cookie, token: Token) -> Session:
-    if any(len(request.headers.getlist(name)) > 1 for name in ("X-CSRF-Token", "Idempotency-Key")):
-        raise Fault(400, "INVALID_REQUEST", "请勿重复发送校验头。")
-    return Session(cookie or "", token)
-
-
-Writer = Annotated[Session, Depends(write_session)]
-
-
 def invalid(request: Request, exc: RequestValidationError):
     # 只回传受支持的字段名。Pydantic 默认错误还会回显原始输入。
-    if request.url.path != PREFIX + "/practice/session" and not request.cookies.get(COOKIE):
+    if request.url.path != PREFIX + "/practice/session" and not request.cookies.get(
+        request.app.state.student.cookie_name
+    ):
         return login_required().response()
     errors = exc.errors()
     location = errors[0]["loc"]
@@ -70,14 +61,37 @@ def invalid(request: Request, exc: RequestValidationError):
 def router(store: Store) -> APIRouter:
     routes = APIRouter(prefix=PREFIX, tags=["学生练习"], responses=ERRORS)
 
+    Cookie = Annotated[str | None, Depends(APIKeyCookie(name=store.cookie_name, auto_error=False))]
+
+    def write_session(request: Request, cookie: Cookie, token: Token) -> Session:
+        if any(
+            len(request.headers.getlist(name)) > 1 for name in ("X-CSRF-Token", "Idempotency-Key")
+        ):
+            raise Fault(400, "INVALID_REQUEST", "请勿重复发送校验头。")
+        return Session(cookie or "", token)
+
+    Writer = Annotated[Session, Depends(write_session)]
+
+    @routes.get("/me/inbox", response_model=schemas.Inbox, summary="我的教师反馈与当前成绩")
+    def feedback(cookie: Cookie):
+        with store.use(Session(cookie or "")) as work:
+            return inbox.inbox(work)
+
+    @routes.post(
+        "/me/inbox/{decision_id}/read", response_model=schemas.Receipt, summary="标记这一版已读"
+    )
+    def read_feedback(decision_id: schemas.Identifier, _body: schemas.Empty, session: Writer):
+        with store.use(session, write=True) as work:
+            return inbox.mark_read(work, decision_id)
+
     @routes.post(
         "/practice/session", response_model=schemas.Profile, summary="创建或恢复本机练习身份"
     )
     def practice(_body: schemas.Empty, request: Request, response: Response):
-        cookie, profile = store.practice(request.cookies.get(COOKIE, ""))
+        cookie, profile = store.practice(request.cookies.get(store.cookie_name, ""))
         expires = datetime.fromisoformat(profile["expires_at"])
         response.set_cookie(
-            COOKIE,
+            store.cookie_name,
             cookie,
             httponly=True,
             samesite="strict",
@@ -142,9 +156,16 @@ def router(store: Store) -> APIRouter:
             def apply() -> dict:
                 # 响应也校验过再提交事务，避免落下一条前端无法识别的记录。
                 result = action(work, target, fields)
-                return output.model_validate(result).model_dump(exclude_unset=True)
+                result = output.model_validate(result).model_dump(exclude_unset=True)
+                if work.classroom and kind == "submit":
+                    # 断网重试只复用原稿编号，不能把已撤回的教师成绩从旧回执发回学生。
+                    return {"submission_id": result["submission_id"]}
+                return result
 
-            return work.once(key, f"{kind}/{target}", fields, apply)
+            receipt = work.once(key, f"{kind}/{target}", fields, apply)
+            if work.classroom and kind == "submit":
+                return records.detail(work, receipt["submission_id"])
+            return receipt
 
     @routes.post(
         "/items/{item_id}/submissions",

@@ -9,7 +9,7 @@ Revision = Annotated[int, Field(ge=1, le=2147483647)]
 Source = Annotated[str, Field(min_length=1, max_length=3000)]
 Value = Annotated[int, Field(ge=-1000000, le=1000000)]
 Values = Annotated[list[Value], Field(max_length=100)]
-Score = Annotated[int, Field(ge=0, le=100)]
+Score = Annotated[int | float, Field(ge=0, le=100, allow_inf_nan=False)]
 Action = Literal["publish", "return"]
 State = Literal["not_started", "attempted", "passed", "unavailable", "disabled"]
 
@@ -31,6 +31,7 @@ class ErrorBody(Strict):
 
 
 class Profile(Strict):
+    classroom: bool
     user_id: Identifier
     display_name: str
     roles: list[Literal["student"]]
@@ -140,7 +141,31 @@ class Published(Strict):
     created_at: str
 
 
+class InboxItem(Published):
+    course_id: Identifier
+    assignment_id: Identifier
+    item_id: Identifier
+    attempt_no: Revision
+    review_code: Identifier
+    version: Revision
+    comment: str
+    read: bool
+    effective: bool
+
+
+class Inbox(Strict):
+    enabled: bool
+    items: list[InboxItem]
+    unread: int
+
+
+class Receipt(Strict):
+    decision_id: Identifier
+    read: Literal[True]
+
+
 class PublicDecision(Strict):
+    version: Revision | None = None
     decision_id: Identifier
     submission_id: Identifier
     suite_id: Identifier
@@ -159,12 +184,13 @@ class SubmissionSummary(Strict):
     submitted_at: str
     passed_count: int
     total_count: int
-    provisional_score: Score
+    provisional_score: Annotated[int, Field(ge=0, le=100)]
     status: Literal["passed", "needs_fix", "review_required"]
     probe_status: Literal["not_run", "conflict", "clear"]
 
 
 class StudentSubmission(SubmissionSummary):
+    review_code: Identifier | None = None
     source: Source
     public_results: list[PublicResult]
     decisions: list[PublicDecision]

@@ -15,6 +15,8 @@ from . import schemas as api
 from .books.routes import routes
 from .books.store import DEFAULT_DATA, BookStore
 from .boundary import LocalBoundary, error
+from .classroom.access import Classroom
+from .classroom.delivery import prepare_room
 from .cloud import CloudModel
 from .model import LocalModel, ModelError
 from .pages import DIST, install_pages
@@ -78,6 +80,7 @@ def create_app(
     clock: Callable[[], datetime] = now_local,
     pages: Path | None = DIST,
     preview_dir: Path | None = None,
+    classroom: Classroom | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="EduGrade 教师成绩册与学生练习 · Team83",
@@ -87,12 +90,20 @@ def create_app(
         redoc_url=None,
         redirect_slashes=False,
     )
-    app.add_middleware(LocalBoundary, cloud=isinstance(model, CloudModel))
+    if classroom and (student_db is not None or isinstance(model, CloudModel)):
+        raise ValueError("联调课堂使用专用数据库，只支持离线模式")
+    app.add_middleware(LocalBoundary, cloud=isinstance(model, CloudModel), classroom=classroom)
     app.add_exception_handler(RequestValidationError, _invalid_request)
     service = ReviewService(TeacherModel(model or LocalModel()))
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     app.state.review = service
-    app.state.books = BookStore(data_dir or DEFAULT_DATA)
+    app.state.books = BookStore(data_dir or DEFAULT_DATA, classroom=bool(classroom))
+    app.state.student = Store(
+        app.state.books.file if classroom else student_db, clock, classroom=bool(classroom)
+    )
+    if classroom:
+        prepare_room(app.state.books, app.state.student)
+        classroom.install(app)
     app.include_router(routes(app.state.books, service), responses=ERRORS)
     if pages is not None:
         install_pages(app, pages)
@@ -102,7 +113,6 @@ def create_app(
     def health():
         return {"ok": True, "app": "EduGrade-Team83"}
 
-    app.state.student = Store(student_db, clock)
     app.include_router(student.router(app.state.student))
 
     @app.exception_handler(Fault)

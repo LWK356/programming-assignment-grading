@@ -1,6 +1,7 @@
 """只通过当前会话查找提交。发给学生的响应不读取 private_evidence。"""
 
 import json
+from datetime import datetime
 from sqlite3 import Row
 
 from .catalog import ASSIGNMENT_OF, ASSIGNMENTS, ITEMS, TITLES, VARIANTS, Exercise
@@ -122,7 +123,21 @@ def assignment(work: Work, assignment_id: str) -> dict:
     }
 
 
+def publication_time(value: str) -> str:
+    # 教师台沿用本机墙钟时间。学生协议使用带时区、可被不同浏览器解析的 ISO 日期。
+    return datetime.fromisoformat(value).astimezone().isoformat(timespec="seconds")
+
+
 def decisions(work: Work, key: str) -> list[dict]:
+    if work.classroom:
+        # 不按时间字符串猜顺序。多次提交各自独立，当前成绩取仍有发布的最高次序。
+        visible = work.db.execute(
+            """SELECT decision_id,submission_id,suite_id,'publish' action,final_score,
+                      comment,NULL line,created_at,version FROM room_visible
+               WHERE owner=? AND item_id=? ORDER BY attempt_no DESC""",
+            (work.owner, key),
+        )
+        return [dict(row, created_at=publication_time(row["created_at"])) for row in visible]
     # 写入顺序决定最近一次发布。其后退回不会静默撤销已发布成绩。
     rows = work.db.execute(
         """SELECT d.decision_id,d.submission_id,s.suite_id,d.action,d.final_score,
@@ -186,6 +201,12 @@ def detail(work: Work, submission_id: str) -> dict:
         "decisions": [a for a in actions if a["submission_id"] == submission_id],
         "effective_grade": published(actions),
     }
+    if work.classroom:
+        entry = work.db.execute(
+            "SELECT sid FROM room_entries WHERE submission_id=?", (submission_id,)
+        ).fetchone()
+        if entry:
+            result["review_code"] = entry["sid"]
     if row["round_id"]:
         result["round_id"] = row["round_id"]
     return result

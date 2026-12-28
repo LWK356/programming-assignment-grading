@@ -168,7 +168,13 @@ class Catalogue(Record):
     books: list[Summary]
 
 
+class Practice(Record):
+    item_id: str
+    suite_id: str
+
+
 class Book(Created):
+    practice: Practice | None = None
     rev: Revision
     course: str
     task: Task

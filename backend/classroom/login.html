@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教师工作台登录 · EduGrade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f1f5f9;color:#152f40;font:16px/1.65 "Segoe UI","Microsoft Yahei",sans-serif}
+main{max-width:440px;width:100%;background:white;border:1px solid #d9e3e9;border-radius:20px;padding:clamp(22px,6vw,40px);box-shadow:0 16px 48px #173a5510}
+header{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px;color:#146a61}
+svg{width:34px;height:34px}
+h1{font-size:26px;margin:24px 0 8px}
+p{color:#536478;margin:0 0 24px;font-size:15px}
+label{font-size:14px;font-weight:600}
+input,button{display:block;border:1px solid #adc1ce;border-radius:9px;background:#fff;padding:12px 14px;width:100%;font:inherit}
+input{margin-top:6px;letter-spacing:.15em}
+button{background:#11665d;color:white;border:none;cursor:pointer;font-weight:600;margin-top:16px}
+:focus-visible{outline:3px solid #0c8d82;outline-offset:3px}
+button:hover{background:#094740}
+#notice{color:#a83d21;font-size:14px}
+#notice:not(:empty){margin-top:12px}
+</style>
+<script src="/teacher/login.js" defer></script>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M8 10h15M8 16h8M8 22h6m3-2 3 3 6-8" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>EduGrade</header>
+<h1>打开教师工作台</h1>
+<p>在启动窗口找到本次的教师口令。重启服务后，旧口令会失效。</p>
+<form autocomplete="off">
+<label for="code">教师口令</label>
+<input autofocus id="code" type="password" autocomplete="off" required maxlength="80" spellcheck="false">
+<button type="submit">进入工作台</button>
+<div id="notice" role="alert"></div>
+</form>
+</main>
+</body>
+</html>

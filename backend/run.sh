@@ -11,6 +11,8 @@ case "${1:-}" in
     check) exec "$py" -E -s -B -X utf8 -m backend.selfcheck ;;
     student-check) exec "$py" -E -s -B -X utf8 -m backend.student.check ;;
     student) exec "$py" -E -s -B -X utf8 -m backend.student.launch ;;
+    classroom) shift; exec "$py" -E -s -B -X utf8 -m backend.classroom "$@" ;;
+    classroom-check) exec "$py" -E -s -B -X utf8 -m backend.classroom.check ;;
     test)  exec "$py" -E -s -B -X utf8 -m pytest -q backend/tests --tb=short ;;
     *)     exec "$py" -E -s -B -X utf8 -m backend "$@" ;;
 esac

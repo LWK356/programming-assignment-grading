@@ -5,6 +5,7 @@ import io
 import json
 import secrets
 
+from ..classroom.assessment import verify_scores
 from ..engine.spec import need, prepare
 from .store import encode, now
 
@@ -38,11 +39,17 @@ def _auto(book, rows, *, reviewing=False):
 
 def grade(review, book, trusted):
     need(trusted is True, "请确认代码来源可信且处于隔离练习环境")
-    rows = review.grade(book["task"], book["students"])
-    _auto(book, rows)
+    if book.get("practice"):
+        verify_scores(book)
+        book["run"] += 1
+        count = len(book["students"])
+    else:
+        rows = review.grade(book["task"], book["students"])
+        _auto(book, rows)
+        count = len(rows)
     book["report"] = None
     book.pop("reviewConfig", None)
-    event(book, "按原测评分", f"{len(rows)} 份")
+    event(book, "按原测评分", f"{count} 份")
 
 
 def scan(review, book, batch, store):
@@ -55,7 +62,11 @@ def scan(review, book, batch, store):
         )
     need(book["students"] == batch["students"], "提交列表发生变化，请另存为新作业")
     with review.staged_scan(batch) as report:
-        _auto(book, report["rows"], reviewing=True)
+        if book.get("practice"):
+            # 质检使用公开样例与自选补测，不能覆盖原始试算分和补测标记。
+            book["run"] += 1
+        else:
+            _auto(book, report["rows"], reviewing=True)
         book["report"] = {k: v for k, v in report.items() if k != "token"}
         book["reviewConfig"] = {k: batch.get(k, []) for k in ("tools", "probes", "exclude")}
         for field in ("domain", "confirmed", "reserve"):

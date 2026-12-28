@@ -81,19 +81,19 @@ def new_book(course, task, students, source="导入题包"):
     }
 
 
-def _body(book):
+def dump_book(book):
     # 先校验对前端承诺的结构，再写库。避免提交后响应序列化失败。
     Book.model_validate(book)
     return encode({k: v for k, v in book.items() if k not in ("id", "rev")})
 
 
 class BookStore:
-    def __init__(self, directory: Path):
-        self.file = directory / "teacher.sqlite3"
+    def __init__(self, directory: Path, *, classroom: bool = False):
+        self.file = directory / ("classroom.sqlite3" if classroom else "teacher.sqlite3")
         self._ready = False
         self._lock = threading.Lock()
 
-    def _initialize(self):
+    def initialize(self):
         with self._lock:
             if self._ready:
                 return
@@ -118,13 +118,13 @@ class BookStore:
                     )
                     db.execute(
                         "INSERT OR IGNORE INTO books(id,rev,body) VALUES(?,1,?)",
-                        (key, _body(dict(book, id=key, rev=1))),
+                        (key, dump_book(dict(book, id=key, rev=1))),
                     )
             self._ready = True
 
     def _open(self):
         if not self._ready:
-            self._initialize()
+            self.initialize()
         return closing(sqlite3.connect(self.file, timeout=5))
 
     def catalogue(self):
@@ -148,7 +148,7 @@ class BookStore:
         key = secrets.token_hex(8)
         book = dict(new_book(course, task, students), id=key, rev=1)
         with self._open() as db, db:
-            db.execute("INSERT INTO books(id,rev,body) VALUES(?,1,?)", (key, _body(book)))
+            db.execute("INSERT INTO books(id,rev,body) VALUES(?,1,?)", (key, dump_book(book)))
         return key
 
     def get(self, key, rev=None):
@@ -162,7 +162,7 @@ class BookStore:
     def commit(self, book):
         # 评分期间不占数据库写锁。若另一窗口已更新，整个操作失败，不能覆盖新数据。
         updated = dict(book, rev=book["rev"] + 1)
-        body = _body(updated)
+        body = dump_book(updated)
         with self._open() as db, db:
             result = db.execute(
                 "UPDATE books SET body=?,rev=rev+1 WHERE id=? AND rev=?",
