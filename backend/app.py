@@ -17,6 +17,7 @@ from .books.store import DEFAULT_DATA, BookStore
 from .boundary import LocalBoundary, error
 from .classroom.access import Classroom
 from .classroom.delivery import prepare_room
+from .classroom.followup import followup
 from .cloud import CloudModel
 from .model import LocalModel, ModelError
 from .pages import DIST, install_pages
@@ -104,10 +105,11 @@ def create_app(
     if classroom:
         prepare_room(app.state.books, app.state.student)
         classroom.install(app)
+        app.include_router(followup(app.state.student), responses=ERRORS)
     app.include_router(routes(app.state.books, service), responses=ERRORS)
     if pages is not None:
         install_pages(app, pages)
-    mount_preview(app, service.model, preview_dir or UI)
+    mount_preview(app, service.model, preview_dir or UI, classroom=bool(classroom))
 
     @app.get("/healthz", include_in_schema=False)
     def health():

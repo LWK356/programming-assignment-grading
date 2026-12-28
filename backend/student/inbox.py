@@ -26,6 +26,19 @@ def inbox(work: Work) -> dict:
         item["read"] = item.pop("read_at") is not None
         item["effective"] = r["attempt_no"] == latest[r["item_id"]]
         items.append(item)
+    answers = work.db.execute(
+        """SELECT a.decision_id, a.course_id, a.assignment_id, a.item_id, a.submission_id,
+                  a.suite_id,a.attempt_no,a.sid review_code,a.question,a.comment,a.created_at,rd.read_at
+           FROM room_answers a LEFT JOIN room_reads rd
+             ON rd.owner=a.owner AND rd.decision_id=a.decision_id
+           WHERE a.owner=?""",
+        (work.owner,),
+    )
+    for row in answers:
+        reply = dict(row)
+        reply["read"] = reply.pop("read_at") is not None
+        items.append(reply)
+    items.sort(key=lambda item: item["created_at"], reverse=True)
     return {"enabled": True, "items": items, "unread": sum(not item["read"] for item in items)}
 
 
@@ -33,7 +46,9 @@ def mark_read(work: Work, decision_id: str) -> dict:
     if (
         not work.classroom
         or not work.db.execute(
-            "SELECT 1 FROM room_visible WHERE owner=? AND decision_id=?", (work.owner, decision_id)
+            """SELECT 1 FROM room_visible WHERE owner=? AND decision_id=?
+           UNION ALL SELECT 1 FROM room_answers WHERE owner=? AND decision_id=?""",
+            (work.owner, decision_id, work.owner, decision_id),
         ).fetchone()
     ):
         raise missing()

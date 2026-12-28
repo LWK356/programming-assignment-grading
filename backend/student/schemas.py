@@ -153,9 +153,24 @@ class InboxItem(Published):
     effective: bool
 
 
+class AnswerMessage(Strict):
+    decision_id: Identifier
+    submission_id: Identifier
+    suite_id: Identifier
+    course_id: Identifier
+    assignment_id: Identifier
+    item_id: Identifier
+    attempt_no: Revision
+    review_code: Identifier
+    question: str
+    comment: str
+    created_at: str
+    read: bool
+
+
 class Inbox(Strict):
     enabled: bool
-    items: list[InboxItem]
+    items: list[InboxItem | AnswerMessage]
     unread: int
 
 
@@ -314,3 +329,35 @@ class Learning(Strict):
     explanations: list[Explanation]
     variant_item_id: Identifier | None
     variant_submission_id: Identifier | None
+
+
+class HintRequest(Strict):
+    level: Annotated[int, Field(ge=1, le=3)]
+
+
+class Hint(HintRequest):
+    submission_id: Identifier
+    text: str = Field(min_length=1, max_length=60)
+    source: Literal["rules"]
+    public_case_id: Identifier | None = None
+    line: Revision | None = None
+
+
+class QuestionRequest(Strict):
+    text: str = Field(min_length=1, max_length=120)
+
+
+class Question(QuestionRequest):
+    help_id: Identifier
+    submission_id: Identifier
+    created_at: str
+    state: Literal["open", "replied", "superseded"]
+    reply: str | None = None
+    replied_at: str | None = None
+
+
+class Support(Strict):
+    hints: list[Hint]
+    requests: list[Question]
+    current: bool
+    open: bool

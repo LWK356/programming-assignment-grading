@@ -33,7 +33,7 @@ def placeholders(model):
     }
 
 
-def mount_preview(app: FastAPI, model, folder: Path):
+def mount_preview(app: FastAPI, model, folder: Path, *, classroom: bool = False):
     """未配套页面时，保持纯 API 部署，React 可以继续使用原同源代理。"""
     if not folder.is_dir():
         return
@@ -43,6 +43,13 @@ def mount_preview(app: FastAPI, model, folder: Path):
         if not path.is_file() or path.is_symlink() or path.resolve().parent != folder.resolve():
             raise RuntimeError("教师演示页面不完整，请核对本机目录")
         text = path.read_text("utf-8")
+        if classroom and filename == "desk.html":
+            # 仅为配套 Team83 本机预览加入口，不改团队原页面文件。
+            text = text.replace(
+                '<div class="end">',
+                '<div class="end"><a href="/teacher/follow-up" target="_blank" rel="noopener">学生求助与自述</a>',
+                1,
+            )
         for source, value in placeholders(model).items():
             text = text.replace(source, value)
 

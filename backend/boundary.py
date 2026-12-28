@@ -10,11 +10,12 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .classroom.access import LOGIN, Classroom
+from .classroom.followup import REPLY, REVIEW
 from .codec import decode
 from .student.errors import Fault
 
 MAX_BYTES = 1_000_000
-WRITES = {LOGIN, "/api/new/plan", "/api/new/scan", "/api/new/repair"}
+WRITES = {LOGIN, REPLY, REVIEW, "/api/new/plan", "/api/new/scan", "/api/new/repair"}
 WRITES.update(
     "/api/book/" + name
     for name in (

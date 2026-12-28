@@ -106,6 +106,60 @@ def main():
             require(not student.request(inbox)["items"], "撤回后收件箱仍有成绩")
             require(student.request(path)["effective_grade"] is None, "撤回后历史仍有成绩")
             print("通过  重启后仍可查看，教师撤回后收件箱和历史同步更新")
+            student.headers["X-CSRF-Token"] = student.request(v1 + "/me")["csrf_token"]
+            sub = v1 + "/submissions/" + record["submission_id"]
+            for level in (1, 2, 3):
+                student.headers["Idempotency-Key"] = f"hint-request-{level}"
+                hint = student.request(sub + "/hints", {"level": level}, 201)
+                require(
+                    hint["source"] == "rules" and (level == 3 or "line" not in hint), "提示提前定位"
+                )
+            require(hint["line"] == 4 and hint["public_case_id"] == "P02", "公开例子的定位出错")
+            student.headers["Idempotency-Key"] = "help-question-01"
+            question = student.request(
+                sub + "/help-requests", {"text": "为什么多一个临界值就不同？"}, 201
+            )
+            t.request(
+                "/api/teacher/reply",
+                {
+                    "submission_id": record["submission_id"],
+                    "help_id": question["help_id"],
+                    "text": "观察恰好达到及格线的情况。",
+                    "confirm": True,
+                },
+            )
+            (reply,) = student.request(inbox)["items"]
+            require(
+                reply["question"] == question["text"] and "final_score" not in reply,
+                "回复不应改变成绩",
+            )
+            student.headers["Idempotency-Key"] = "classroom-submit-2"
+            current = student.request(
+                path, {**body, "source": body["source"].replace("> 60", ">= 60")}, 201
+            )
+            learning = v1 + "/learning-rounds/" + current["round_id"]
+            student.headers["Idempotency-Key"] = "explain-classroom"
+            note = student.request(
+                learning + "/explanations",
+                {"round_rev": 1, "text": "恰好达到及格线也要计数。"},
+                201,
+            )
+            t.request(
+                "/api/teacher/review-explanation",
+                {
+                    "submission_id": current["submission_id"],
+                    "explanation_id": note["explanation_id"],
+                    "review_rev": 0,
+                    "action": "confirm",
+                    "confirm": True,
+                },
+            )
+            require(
+                student.request(learning)["progress"]["explanation_state"] == "confirmed",
+                "教师确认未同步",
+            )
+            require(student.request(path)["effective_grade"] is None, "答疑或自述改变了成绩")
+            print("通过  三级公开提示、师生问答、确认最新版自述，均不改分")
     print("师生联调检查完成，仅使用本机临时数据。")
 
 

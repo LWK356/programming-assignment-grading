@@ -63,6 +63,14 @@ class Classroom:
         def script():
             return FileResponse(HERE / "login.js", media_type="text/javascript")
 
+        @app.get("/teacher/follow-up", include_in_schema=False)
+        def student_requests():
+            return FileResponse(HERE / "followup.html", media_type="text/html")
+
+        @app.get("/teacher/follow-up.js", include_in_schema=False)
+        def student_script():
+            return FileResponse(HERE / "followup.js", media_type="text/javascript")
+
         @app.post(LOGIN, include_in_schema=False)
         def unlock(body: Credentials, response: Response):
             if not secrets.compare_digest(body.code.strip().encode(), self.code.encode()):

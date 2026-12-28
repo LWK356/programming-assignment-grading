@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.security import APIKeyCookie
 
-from . import inbox, learning, records, schemas, submissions
+from . import inbox, learning, records, schemas, submissions, support
 from .errors import Fault
 from .evaluator import trial
 from .store import Session, Store, login_required
@@ -200,6 +200,45 @@ def router(store: Store) -> APIRouter:
     def detail(submission_id: schemas.Identifier, cookie: Cookie):
         with store.use(Session(cookie or "")) as work:
             return records.detail(work, submission_id)
+
+    if store.classroom:
+
+        @routes.get(
+            "/submissions/{submission_id}/support",
+            response_model=schemas.Support,
+            response_model_exclude_unset=True,
+            summary="回看该次提交的提示和求助",
+        )
+        def support_detail(submission_id: schemas.Identifier, cookie: Cookie):
+            with store.use(Session(cookie or "")) as work:
+                return support.view(work, submission_id)
+
+        @routes.post(
+            "/submissions/{submission_id}/hints",
+            status_code=201,
+            response_model=schemas.Hint,
+            response_model_exclude_unset=True,
+            summary="22 获取一层公开证据提示",
+        )
+        def hint(
+            submission_id: schemas.Identifier, body: schemas.HintRequest, session: Writer, key: Key
+        ):
+            return mutate(session, key, "hint", submission_id, body, support.hint, schemas.Hint)
+
+        @routes.post(
+            "/submissions/{submission_id}/help-requests",
+            status_code=201,
+            response_model=schemas.Question,
+            response_model_exclude_unset=True,
+            summary="23 将本次问题和原稿一起交给教师",
+        )
+        def ask(
+            submission_id: schemas.Identifier,
+            body: schemas.QuestionRequest,
+            session: Writer,
+            key: Key,
+        ):
+            return mutate(session, key, "ask", submission_id, body, support.ask, schemas.Question)
 
     @routes.get(
         "/assignments/{assignment_id}/progress",

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学生求助与自述 · EduGrade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:#172844;font:15px/1.65 "Segoe UI","Microsoft Yahei",sans-serif}
+main,nav{width:min(1100px,93vw);margin:auto}
+header{background:white;border-bottom:1px solid #dfe6f0}
+nav,.line,footer{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+nav{height:68px}nav b{font-size:23px;color:#1648c6;letter-spacing:-.6px}
+main{padding:28px 0 64px}
+h1,h2,p{margin:0}
+h1{font-size:26px}
+h2{font-size:19px;margin:26px 0 8px}
+h3{margin:0;font-size:16px}
+a{color:#144bcc;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+small,.note,summary{color:#526781;font-size:14px}
+button{cursor:pointer;border:1px solid #d2dfee;border-radius:8px;background:white;font:inherit;font-size:14px;color:#234678;font-weight:600;padding:9px 15px}
+button:hover{border-color:#265bea}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #73a8fa;outline-offset:3px}
+button.primary{color:#fff;background:#2157dc;border-color:#2157dc}
+article,.empty{padding:20px;background:white;border:1px solid #dae4ef;border-radius:12px;margin-bottom:12px;overflow-wrap:anywhere}
+.empty{color:#576b83}
+blockquote{margin:17px 0 13px;padding:12px 14px;border-left:3px solid #84a8f8;background:#f1f6ff;white-space:pre-wrap}
+summary{cursor:pointer;color:#154dbb}
+pre{background:#152539;color:#f3f7ff;border-radius:10px;padding:14px 20px;overflow:auto;font:14px/1.65 Consolas,monospace}
+textarea{border:1px solid #cad6e7;resize:vertical;margin:16px 0 6px;border-radius:9px;padding:12px;width:100%;font:inherit}
+footer{margin-top:14px}
+strong{color:#116853;font-size:14px}
+#status:not(:empty){margin-top:16px;padding:12px 16px;border-radius:10px;background:#e3f6ef;color:#085841}
+#status.bad:not(:empty){background:#fee9df;color:#9e331d}
+</style>
+<script src="/teacher/follow-up.js" defer></script>
+</head>
+<body>
+<header><nav><b>EduGrade</b><a href="/teacher">返回教师工作台</a></nav></header>
+<main>
+<div class="line"><h1>学生求助与自述</h1><button id="refresh">刷新列表</button></div>
+<p class="note">仅处理学生当前提交的原稿与最新自述。答疑与自述确认均不改分。</p>
+<div id="status" role="status"></div>
+<h2>待回复的问题</h2>
+<section id="questions" aria-label="待回复的问题"></section>
+<h2>修改原因</h2>
+<section id="statements" aria-label="修改原因"></section>
+</main>
+</body>
+</html>

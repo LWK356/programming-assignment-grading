@@ -70,6 +70,12 @@ def _volume(db: sqlite3.Connection, item: Exercise, suite: str, source: str):
 
 def deliver(work: Work, item: Exercise, summary: dict, public: list[dict], source: str) -> None:
     db = work.db
+    # 学生已提交新原稿时，旧的未回复问题留在历史中，避免教师错回新版本。
+    db.execute(
+        """UPDATE room_questions SET state='superseded' WHERE state='open'
+           AND submission_id IN (SELECT submission_id FROM submissions WHERE owner=? AND item_id=?)""",
+        (work.owner, item.item_id),
+    )
     db.execute(
         "INSERT OR IGNORE INTO room_members(course_id,owner) VALUES(?,?)", (COURSE, work.owner)
     )

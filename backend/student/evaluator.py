@@ -33,11 +33,14 @@ class Template:
     sign: int
     step: int | None
 
+    def accepts(self, value: int) -> bool:
+        operand = value % self.modulo if self.modulo else value
+        return COMPARISONS[self.op](operand, self.threshold)
+
     def calculate(self, values: tuple[int, ...] | list[int]) -> int:
         count = self.initial
         for x in values:
-            operand = x % self.modulo if self.modulo else x
-            if COMPARISONS[self.op](operand, self.threshold):
+            if self.accepts(x):
                 count += self.sign * (x if self.step is None else self.step)
         return count
 

@@ -43,3 +43,39 @@ CREATE TABLE IF NOT EXISTS room_reads (
     read_at TEXT NOT NULL,
     PRIMARY KEY(owner, decision_id)
 );
+
+CREATE TABLE IF NOT EXISTS room_hints (
+    submission_id TEXT NOT NULL REFERENCES room_entries(submission_id),
+    level INTEGER NOT NULL CHECK(level IN (1,2,3)),
+    hint TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(submission_id, level)
+);
+CREATE TABLE IF NOT EXISTS room_questions (
+    help_id TEXT PRIMARY KEY,
+    submission_id TEXT NOT NULL REFERENCES room_entries(submission_id),
+    text TEXT NOT NULL CHECK(length(text) BETWEEN 1 AND 120),
+    created_at TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('open','replied','superseded')),
+    reply TEXT,
+    replied_at TEXT,
+    CHECK((state='replied' AND reply IS NOT NULL AND length(reply) BETWEEN 1 AND 500 AND replied_at IS NOT NULL)
+       OR (state!='replied' AND reply IS NULL AND replied_at IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS room_one_open ON room_questions(submission_id) WHERE state='open';
+CREATE INDEX IF NOT EXISTS room_questions_submission ON room_questions(submission_id);
+CREATE TABLE IF NOT EXISTS room_reviews (
+    explanation_id TEXT NOT NULL REFERENCES explanations(explanation_id),
+    review_rev INTEGER NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('confirmed', 'revoked')),
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(explanation_id, review_rev)
+);
+CREATE VIEW IF NOT EXISTS room_answers AS
+SELECT s.owner, s.item_id, s.submission_id, s.attempt_no, s.suite_id,
+       r.course_id, r.assignment_id, e.sid, q.help_id AS decision_id, q.text AS question,
+       q.reply AS comment, q.replied_at AS created_at
+  FROM room_questions q JOIN submissions s ON q.submission_id=s.submission_id
+  JOIN room_entries e ON e.submission_id=s.submission_id
+  JOIN room_books r ON r.book_id=e.book_id AND r.item_id=s.item_id AND r.suite_id=s.suite_id
+ WHERE q.state='replied';

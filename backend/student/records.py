@@ -101,8 +101,8 @@ def assignment(work: Work, assignment_id: str) -> dict:
                 "suite_id": active_suite(work, item),
                 "policy_rev": rules["rev"],
                 "remaining_attempts": max(0, rules["max_attempts"] - used(work, key)),
-                "hint_limit": 0,
-                "ask_enabled": False,
+                "hint_limit": 3 if work.classroom and not item.parent else 0,
+                "ask_enabled": work.classroom and not item.parent,
                 "public_cases": [
                     {
                         "case_id": f"P{i:02d}",
