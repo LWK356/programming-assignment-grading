@@ -1,0 +1,18 @@
+{
+  "title": "统计及格人数 · 公开样例复查",
+  "function": "count_pass",
+  "prompt": "输入是由 0 到 100 的整数构成的成绩列表 scores，允许空列表。统计不低于 60 分的人数。",
+  "rubric": "返回统计人数。只比较输出，保留每次提交的原始代码。",
+  "domain": [{"type": "int[]", "min": 0, "max": 100, "minLen": 0, "maxLen": 100}],
+  "tests": [
+    {"args": [[70,80]], "expected": 2},
+    {"args": [[59,60,85]], "expected": 2},
+    {"args": [[]], "expected": 0}
+  ],
+  "reference": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+  "students": {
+    "S01": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+    "S02": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 61:\n            n += 1\n    return n",
+    "S03": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 61:\n            n += 1\n    return n"
+  }
+}

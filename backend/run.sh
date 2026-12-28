@@ -9,6 +9,8 @@ if [ ! -x "$py" ]; then
 fi
 case "${1:-}" in
     check) exec "$py" -E -s -B -X utf8 -m backend.selfcheck ;;
+    student-check) exec "$py" -E -s -B -X utf8 -m backend.student.check ;;
+    student) exec "$py" -E -s -B -X utf8 -m backend.student.launch ;;
     test)  exec "$py" -E -s -B -X utf8 -m pytest -q backend/tests --tb=short ;;
     *)     exec "$py" -E -s -B -X utf8 -m backend "$@" ;;
 esac

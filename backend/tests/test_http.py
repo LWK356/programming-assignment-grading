@@ -35,6 +35,7 @@ def manual(token, code, sid="S02"):
 
 def test_teacher_routes_and_proxy(api, batch, expected):
     doc = success(api.get("/openapi.json"))
+    teacher = {p for p in doc["paths"] if not p.startswith("/api/v1/")}
     books = {
         "/api/book/" + name
         for name in (
@@ -52,7 +53,7 @@ def test_teacher_routes_and_proxy(api, batch, expected):
             "csv",
         )
     }
-    assert set(doc["paths"]) == {"/api/tasks", PLAN, SCAN, REPAIR, "/api/teacher/status"} | books
+    assert teacher == {"/api/tasks", PLAN, SCAN, REPAIR, "/api/teacher/status"} | books
     assert all("422" not in doc["paths"][path]["post"]["responses"] for path in books)
     assert "422" not in doc["paths"][SCAN]["post"]["responses"]
     headers = {"host": "127.0.0.1:5173", "origin": "http://127.0.0.1:5173"}
