@@ -57,9 +57,12 @@ class Pair:
             "old_actual": self.before.calculate(values),
         }
 
-    def example(self, values: list[int]) -> dict:
+    def example(self, values: list[int], prompts: list[list[int]]) -> dict:
         result = self.compare(values)
-        if tuple(values) in self.item.public:
+        # 这六道题的结果都与顺序无关。只对照公开样例和本轮系统给过的输入，
+        # 不查询隐藏用例，也不把学生自己先前的举例算成系统提示。
+        canonical = sorted(values)
+        if any(sorted(sample) == canonical for sample in (*self.item.public, *prompts)):
             verdict = "copied"
         elif not result["observed"]["passed"]:
             verdict = "new_fails"

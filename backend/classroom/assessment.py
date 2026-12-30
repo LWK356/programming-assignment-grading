@@ -32,7 +32,7 @@ def verify_scores(book: dict) -> None:
     practice = book["practice"]
     item = ITEMS[practice["item_id"]]
     for sid, source in book["students"].items():
-        result, _ = grade(item, practice["suite_id"], source)
+        result, _ = grade(item, practice["suite_id"], source, historical=True)
         need(
             assessment(result, result["public_results"]) == book["auto"].get(sid),
             "重评与原试算记录不同，请核对版本，未覆盖历史分数",

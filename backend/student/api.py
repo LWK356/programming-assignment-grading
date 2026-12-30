@@ -1,5 +1,6 @@
 """学生练习 API。浏览器只提供会话和本次操作的数据，不能指定提交人、用例、状态或分数。"""
 
+import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime
 from email.utils import format_datetime
@@ -9,10 +10,11 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.security import APIKeyCookie
 
+from ..classroom.cookies import cookie_name
 from . import inbox, learning, records, schemas, submissions, support
 from .errors import Fault
 from .evaluator import trial
-from .store import Session, Store, login_required
+from .store import Session, Store, csrf, login_required
 
 PREFIX = "/api/v1"
 Key = Annotated[
@@ -25,11 +27,15 @@ ERRORS = {
 }
 
 
+def session_value(request: Request) -> str:
+    store = request.app.state.student
+    name = cookie_name(request.cookies, store.cookie_name, store.room_scope)
+    return request.cookies.get(name, "")
+
+
 def invalid(request: Request, exc: RequestValidationError):
     # 只回传受支持的字段名。Pydantic 默认错误还会回显原始输入。
-    if request.url.path != PREFIX + "/practice/session" and not request.cookies.get(
-        request.app.state.student.cookie_name
-    ):
+    if request.url.path != PREFIX + "/practice/session" and not session_value(request):
         return login_required().response()
     errors = exc.errors()
     location = errors[0]["loc"]
@@ -61,9 +67,39 @@ def invalid(request: Request, exc: RequestValidationError):
 def router(store: Store) -> APIRouter:
     routes = APIRouter(prefix=PREFIX, tags=["学生练习"], responses=ERRORS)
 
-    Cookie = Annotated[str | None, Depends(APIKeyCookie(name=store.cookie_name, auto_error=False))]
+    scheme = APIKeyCookie(
+        name=store.cookie_name,
+        auto_error=False,
+        description="由练习会话签发。浏览器自动管理，多课堂时名称可能带课堂后缀。",
+    )
 
-    def write_session(request: Request, cookie: Cookie, token: Token) -> Session:
+    # 端点依赖 session_value 解析带后缀的 Cookie。OpenAPI 仍公布原协议名称。
+    def authenticated(request: Request, _base: Annotated[str | None, Depends(scheme)]) -> str:
+        return session_value(request)
+
+    SessionCookie = Annotated[str, Depends(authenticated)]
+
+    def read_session(
+        request: Request,
+        cookie: SessionCookie,
+        token: Annotated[
+            str | None,
+            Header(alias="X-CSRF-Token", description="页面打开时的校验值，防止旧标签读入新身份"),
+        ] = None,
+    ) -> str:
+        # 兼容原来的只带 Cookie 的客户端。浏览器页面同时带首次进入时的校验值。
+        if not cookie or len(cookie) > 128:
+            raise login_required()
+        if token is not None and (
+            len(request.headers.getlist("X-CSRF-Token")) != 1
+            or not secrets.compare_digest(token.encode(), csrf(cookie).encode())
+        ):
+            raise Fault(401, "UNAUTHENTICATED", "练习身份已更换，请重新进入。")
+        return cookie
+
+    Cookie = Annotated[str, Depends(read_session)]
+
+    def write_session(request: Request, cookie: SessionCookie, token: Token) -> Session:
         if any(
             len(request.headers.getlist(name)) > 1 for name in ("X-CSRF-Token", "Idempotency-Key")
         ):
@@ -88,10 +124,10 @@ def router(store: Store) -> APIRouter:
         "/practice/session", response_model=schemas.Profile, summary="创建或恢复本机练习身份"
     )
     def practice(_body: schemas.Empty, request: Request, response: Response):
-        cookie, profile = store.practice(request.cookies.get(store.cookie_name, ""))
+        cookie, profile = store.practice(session_value(request))
         expires = datetime.fromisoformat(profile["expires_at"])
         response.set_cookie(
-            store.cookie_name,
+            cookie_name(request.cookies, store.cookie_name, store.room_scope, cookie),
             cookie,
             httponly=True,
             samesite="strict",

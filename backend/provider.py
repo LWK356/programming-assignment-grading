@@ -71,9 +71,17 @@ class TeacherModel:
                 self._why = str(exc)
             raise
         valid = matches(doc, schema)
+        # valid_responses 沿用 Team83 的结构计数。状态栏还要说明草稿能否实际使用。
+        invalid_draft = (
+            valid
+            and "feedback" in schema["properties"]
+            and not 1 <= len(doc["feedback"].strip()) <= 1200
+        )
         with self._lock:
             self._valid += int(valid)
             self._why = "" if valid else "最近一次返回的结构不完整，请核对或改用本地规则。"
+            if invalid_draft:
+                self._why = "模型评语为空或超过 1200 字，请重试或选择本地模板。"
         # 兼容 v1。本机读题的个别不合规探针仍交给 planning 逐条剔除并解释。
         if not valid and (self.kind == "cloud" or "summary" not in schema["properties"]):
             raise ModelError("模型未按约定返回结构化 JSON")

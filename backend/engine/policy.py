@@ -60,6 +60,10 @@ METHODS = {
 }
 
 
+def reserved_name(key: str) -> bool:
+    return key.startswith(("_eg_", "__")) or key in BLOCK
+
+
 def validate(s, code):
     need(type(code) is str and 0 < len(code.strip()) <= 10000, "源码为空或超过 10000 字")
     try:
@@ -105,7 +109,7 @@ def validate(s, code):
                 else (n.arg if isinstance(n, ast.arg) else n.id)
             )
             need(
-                not key.startswith(("_eg_", "__")) and key not in BLOCK,
+                not reserved_name(key),
                 "保留或禁用的名称 " + key,
             )
         if isinstance(n, ast.FunctionDef):

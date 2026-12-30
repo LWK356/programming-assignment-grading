@@ -2,7 +2,6 @@
 
 import json
 
-from .catalog import ITEMS
 from .errors import Fault, missing
 from .evaluator import parse
 from .records import latest, require_open, schoolwork
@@ -61,8 +60,7 @@ def _line(source, index):
     return numbers[index]
 
 
-def _suggest(row, level: int):
-    item = ITEMS[row["item_id"]]
+def _suggest(row, level: int, item):
     if level == 1:
         return {"text": FIRST[item.code]}
     cases = json.loads(row["public_results"])
@@ -80,7 +78,7 @@ def _suggest(row, level: int):
         text = f"公开样例期望 {failed['expected']}，你的结果为 {failed['actual']}。请手算每一步，找出第一次差异。"
         return {**case, "text": text}
     source = row["source"]
-    program = parse(item, source)
+    program = parse(item, source, historical=True)
     if program.initial:
         return {
             **case,
@@ -113,7 +111,12 @@ def hint(work: Work, key: str, body: dict) -> dict:
         return json.loads(saved[level - 1][0])
     if level != len(saved) + 1:
         raise Fault(409, "HINT_LOCKED", "请先读完上一层提示。")
-    result = {"submission_id": key, "level": level, "source": "rules", **_suggest(row, level)}
+    result = {
+        "submission_id": key,
+        "level": level,
+        "source": "rules",
+        **_suggest(row, level, work.library.items[row["item_id"]]),
+    }
     work.db.execute(
         "INSERT INTO room_hints VALUES(?,?,?,?)", (key, level, encode(result), work.now)
     )

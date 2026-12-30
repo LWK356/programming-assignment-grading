@@ -13,6 +13,8 @@ case "${1:-}" in
     student) exec "$py" -E -s -B -X utf8 -m backend.student.launch ;;
     classroom) shift; exec "$py" -E -s -B -X utf8 -m backend.classroom "$@" ;;
     classroom-check) exec "$py" -E -s -B -X utf8 -m backend.classroom.check ;;
+    campus) shift; exec "$py" -E -s -B -X utf8 -m backend.campus "$@" ;;
+    campus-check) exec "$py" -E -s -B -X utf8 -m backend.campus.check ;;
     test)  exec "$py" -E -s -B -X utf8 -m pytest -q backend/tests --tb=short ;;
     *)     exec "$py" -E -s -B -X utf8 -m backend "$@" ;;
 esac

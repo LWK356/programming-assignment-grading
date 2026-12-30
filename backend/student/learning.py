@@ -3,7 +3,7 @@
 import json
 from sqlite3 import Row
 
-from .catalog import ASSIGNMENTS, ITEMS, VARIANTS, Exercise
+from .catalog import Exercise
 from .challenges import Pair
 from .errors import Fault, missing, stale_round
 from .evaluator import parse
@@ -20,7 +20,7 @@ def start(work: Work, item: Exercise, submission_id: str, source: str) -> None:
     ).fetchone()
     old_id = baseline["submission_id"] if baseline else None
     old_code = baseline["source"] if baseline else item.starter
-    pair = Pair(item, parse(item, old_code), parse(item, source))
+    pair = Pair(item, parse(item, old_code, historical=True), parse(item, source))
     challenge = pair.challenge(set())
     work.db.execute(
         """INSERT INTO learning_rounds(round_id,old_id,old_source,new_id,rev,challenge,created_at)
@@ -38,7 +38,7 @@ def find(work: Work, key: str) -> Row:
            WHERE r.round_id=? AND s.owner=?""",
         (key, work.owner),
     ).fetchone()
-    if not row:
+    if not row or row["item_id"] not in work.library.items:
         raise missing()
     return row
 
@@ -93,7 +93,7 @@ def view(work: Work, key: str) -> dict:
         """SELECT submission_id,status FROM submissions
            WHERE parent_round_id=? AND owner=? AND item_id=?
            ORDER BY (status='passed') DESC, attempt_no DESC LIMIT 1""",
-        (key, work.owner, VARIANTS[item_id]),
+        (key, work.owner, work.library.variants[item_id]),
     ).fetchone()
     variant_state = "not_started"
     if variant:
@@ -119,7 +119,7 @@ def view(work: Work, key: str) -> dict:
         "challenge": None if archived or contradicted else challenge,
         "attempts": records,
         "explanations": texts,
-        "variant_item_id": VARIANTS[item_id],
+        "variant_item_id": work.library.variants[item_id],
         "variant_submission_id": variant["submission_id"] if variant else None,
     }
     if row["old_id"] is None:
@@ -130,7 +130,7 @@ def view(work: Work, key: str) -> dict:
 def progress(work: Work, assignment_id: str) -> dict:
     policy(work, assignment_id)
     states = []
-    for item_id in ASSIGNMENTS[assignment_id]:
+    for item_id in work.library.assignments[assignment_id]:
         record = latest(work, item_id)
         if record and record["round_id"]:
             states.append(view(work, record["round_id"])["progress"])
@@ -152,20 +152,25 @@ def progress(work: Work, assignment_id: str) -> dict:
 
 def attempt(work: Work, key: str, body: dict) -> dict:
     row = editable(work, key, body["round_rev"])
-    item = ITEMS[row["item_id"]]
+    item = work.library.items[row["item_id"]]
     records = attempts(work, key)
     if len(records) >= 200:
         raise Fault(409, "ATTEMPTS_EXHAUSTED", "本轮已记录 200 次作答，请联系老师。")
     if any(r["verdict"] == "new_fails" for r in records):
         raise Fault(409, "ROUND_STALE", "自造例子发现新版仍有问题，请先订正原题。")
-    pair = Pair(item, parse(item, row["old_source"]), parse(item, row["new_source"]))
+    pair = Pair(
+        item,
+        parse(item, row["old_source"], historical=True),
+        parse(item, row["new_source"], historical=True),
+    )
     challenge = json.loads(row["challenge"])
     following = challenge
     kind = body["kind"]
     if kind == "example":
         if not any(r["kind"] == "predict" and r["verdict"] == "pass" for r in records):
             raise Fault(409, "PREDICTION_REQUIRED", "请先完成一次正确的预测。")
-        result = pair.example(body["input"])
+        prompts = [r["input"] for r in records if r["kind"] in ("predict", "locate", "peek")]
+        result = pair.example(body["input"], prompts)
     elif kind == "recall":
         if body["source_round_id"] != key:
             raise Fault(422, "INVALID_REQUEST", "只能回看这一轮自己的解释。", "source_round_id")

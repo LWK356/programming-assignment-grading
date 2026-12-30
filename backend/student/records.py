@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from sqlite3 import Row
 
-from .catalog import ASSIGNMENT_OF, ASSIGNMENTS, ITEMS, TITLES, VARIANTS, Exercise
+from .catalog import DEFAULT, Exercise
 from .errors import Fault, missing, stale_round
 from .store import Work
 
@@ -13,7 +13,7 @@ def policy(work: Work, assignment_id: str) -> Row:
     row = work.db.execute(
         "SELECT * FROM policies WHERE assignment_id=? AND opens_at<=?", (assignment_id, work.now)
     ).fetchone()
-    if not row or assignment_id not in ASSIGNMENTS:
+    if not row or assignment_id not in work.library.assignments:
         raise missing()
     return row
 
@@ -27,7 +27,7 @@ def card(work: Work, rules: Row) -> dict:
     key = rules["assignment_id"]
     return {
         "assignment_id": key,
-        "title": TITLES[key],
+        "title": work.library.titles[key],
         "state": "open" if work.now < rules["due_at"] else "closed",
         "opens_at": rules["opens_at"],
         "due_at": rules["due_at"],
@@ -41,7 +41,7 @@ def assignments(work: Work, course_id: str) -> dict:
         "SELECT * FROM policies WHERE opens_at<=? ORDER BY assignment_id", (work.now,)
     )
     return {
-        "items": [card(work, r) for r in rows if r["assignment_id"] in TITLES],
+        "items": [card(work, r) for r in rows if r["assignment_id"] in work.library.titles],
         "next_cursor": None,
     }
 
@@ -61,10 +61,10 @@ def current_round(work: Work, key: str) -> str | None:
 
 
 def schoolwork(work: Work, key: str, *, history: bool = False) -> tuple[Exercise, Row]:
-    item = ITEMS.get(key)
+    item = work.library.items.get(key)
     if not item:
         raise missing()
-    rules = policy(work, ASSIGNMENT_OF[key])
+    rules = policy(work, work.library.assignment_of[key])
     if item.parent and not current_round(work, item.parent) and not (history and latest(work, key)):
         raise missing()
     return item, rules
@@ -84,10 +84,10 @@ def used(work: Work, key: str) -> int:
 def assignment(work: Work, assignment_id: str) -> dict:
     rules = policy(work, assignment_id)
     items = []
-    keys = list(ASSIGNMENTS[assignment_id])
-    keys += [VARIANTS[k] for k in keys if current_round(work, k)]
+    keys = list(work.library.assignments[assignment_id])
+    keys += [work.library.variants[k] for k in keys if current_round(work, k)]
     for key in keys:
-        item = ITEMS[key]
+        item = work.library.items[key]
         items.append(
             {
                 "item_id": key,
@@ -115,7 +115,7 @@ def assignment(work: Work, assignment_id: str) -> dict:
         )
     return {
         **card(work, rules),
-        "course_id": "C1",
+        "course_id": work.library.scopes.get(assignment_id, ("C1", "", ""))[0],
         "max_attempts": rules["max_attempts"],
         "policy_rev": rules["rev"],
         "note": "本次练习只支持题目指定的六行模板。",
@@ -191,7 +191,7 @@ def detail(work: Work, submission_id: str) -> dict:
            WHERE s.owner=? AND s.submission_id=?""",
         (work.owner, submission_id),
     ).fetchone()
-    if not row:
+    if not row or (work.library is not DEFAULT and row["item_id"] not in work.library.items):
         raise missing()
     actions = decisions(work, row["item_id"])
     result = {

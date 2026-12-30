@@ -1,0 +1,2662 @@
+{
+  "ERR-401": {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "url": "/api/auth/me",
+    "summary": "AUTH-02 恢复当前身份、可见教学班及权限",
+    "request": null,
+    "status": 401,
+    "response": {
+      "code": "UNAUTHENTICATED",
+      "message": "登录已过期，请重新登录。",
+      "request_id": "DEMO_REQUEST",
+      "retryable": false
+    }
+  },
+  "AUTH-01": {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "url": "/api/auth/login",
+    "summary": "AUTH-01 使用学号、工号或管理员账号登录",
+    "request": {
+      "account": "admin01",
+      "password": "DEMO_INPUT_ONLY"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "Udc8600550ca8f26358315aad",
+      "account": "admin01",
+      "display_name": "教务管理员",
+      "role": "admin",
+      "status": "active",
+      "rev": 1,
+      "profile": null,
+      "password_set": true,
+      "teaching_classes": [],
+      "permissions": [
+        "users.manage",
+        "classes.manage",
+        "model.read",
+        "audit.read",
+        "roles.manage",
+        "students.transfer_out",
+        "archive.read"
+      ],
+      "expires_at": "2026-12-30T19:29:14+08:00",
+      "csrf_token": "DEMO_CSRF_NOT_VALID"
+    }
+  },
+  "AUTH-02": {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "url": "/api/auth/me",
+    "summary": "AUTH-02 恢复当前身份、可见教学班及权限",
+    "request": null,
+    "status": 200,
+    "response": {
+      "user_id": "Udc8600550ca8f26358315aad",
+      "account": "admin01",
+      "display_name": "教务管理员",
+      "role": "admin",
+      "status": "active",
+      "rev": 1,
+      "profile": null,
+      "password_set": true,
+      "teaching_classes": [],
+      "permissions": [
+        "users.manage",
+        "classes.manage",
+        "model.read",
+        "audit.read",
+        "roles.manage",
+        "students.transfer_out",
+        "archive.read"
+      ],
+      "expires_at": "2026-12-30T19:29:14+08:00",
+      "csrf_token": "DEMO_CSRF_NOT_VALID"
+    }
+  },
+  "ADM-01": {
+    "method": "GET",
+    "path": "/api/admin/users",
+    "url": "/api/admin/users",
+    "summary": "ADM-01 搜索本校用户",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "user_id": "U4d3aabd698e591b7cc6c4d8c",
+          "account": "202311012116",
+          "display_name": "小王",
+          "role": "student",
+          "status": "active",
+          "rev": 1,
+          "profile": {
+            "department": "计算机学院",
+            "major": "计算机科学",
+            "grade": "2023",
+            "administrative_class": "计科一班",
+            "student_no": "202311012116",
+            "enrollment_status": "active"
+          },
+          "password_set": false
+        },
+        {
+          "user_id": "U460e9586cdb1dee007ddcc2c",
+          "account": "202311012117",
+          "display_name": "小李",
+          "role": "student",
+          "status": "active",
+          "rev": 1,
+          "profile": {
+            "department": "计算机学院",
+            "major": "计算机科学",
+            "grade": "2023",
+            "administrative_class": "计科一班",
+            "student_no": "202311012117",
+            "enrollment_status": "active"
+          },
+          "password_set": false
+        },
+        {
+          "user_id": "U4b41be4138b4abcc5f18f6ab",
+          "account": "202311012218",
+          "display_name": "小吴",
+          "role": "student",
+          "status": "active",
+          "rev": 1,
+          "profile": {
+            "department": "计算机学院",
+            "major": "计算机科学",
+            "grade": "2023",
+            "administrative_class": "计科二班",
+            "student_no": "202311012218",
+            "enrollment_status": "active"
+          },
+          "password_set": false
+        },
+        {
+          "user_id": "Udc8600550ca8f26358315aad",
+          "account": "admin01",
+          "display_name": "教务管理员",
+          "role": "admin",
+          "status": "active",
+          "rev": 1,
+          "profile": null,
+          "password_set": true
+        },
+        {
+          "user_id": "U865dd2c3ed07502ecd8b6c06",
+          "account": "T10001",
+          "display_name": "陈老师",
+          "role": "teacher",
+          "status": "active",
+          "rev": 1,
+          "profile": null,
+          "password_set": false
+        },
+        {
+          "user_id": "Udd064308a6005871bed7accb",
+          "account": "T10002",
+          "display_name": "李老师",
+          "role": "teacher",
+          "status": "active",
+          "rev": 1,
+          "profile": null,
+          "password_set": false
+        }
+      ],
+      "total": 6,
+      "page": 1,
+      "page_size": 20
+    }
+  },
+  "ADM-06": {
+    "method": "POST",
+    "path": "/api/admin/users/{uid}/reset-password",
+    "url": "/api/admin/users/U4d3aabd698e591b7cc6c4d8c/reset-password",
+    "summary": "ADM-06 设置或重置用户密码",
+    "request": {
+      "rev": 1,
+      "new_password": "DEMO_INPUT_ONLY"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "U4d3aabd698e591b7cc6c4d8c",
+      "account": "202311012116",
+      "display_name": "小王",
+      "role": "student",
+      "status": "active",
+      "rev": 2,
+      "profile": {
+        "department": "计算机学院",
+        "major": "计算机科学",
+        "grade": "2023",
+        "administrative_class": "计科一班",
+        "student_no": "202311012116",
+        "enrollment_status": "active"
+      },
+      "password_set": true
+    }
+  },
+  "ME-STUDENT": {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "url": "/api/auth/login",
+    "summary": "AUTH-01 使用学号、工号或管理员账号登录",
+    "request": {
+      "account": "202311012116",
+      "password": "DEMO_INPUT_ONLY"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "U4d3aabd698e591b7cc6c4d8c",
+      "account": "202311012116",
+      "display_name": "小王",
+      "role": "student",
+      "status": "active",
+      "rev": 2,
+      "profile": {
+        "department": "计算机学院",
+        "major": "计算机科学",
+        "grade": "2023",
+        "administrative_class": "计科一班",
+        "student_no": "202311012116",
+        "enrollment_status": "active"
+      },
+      "password_set": true,
+      "teaching_classes": [
+        {
+          "course_id": "C1",
+          "course_code": "PY101",
+          "title": "Python 程序设计",
+          "class_id": "K1",
+          "class_code": "01",
+          "label": "Python 一班",
+          "term": "2026 秋季",
+          "status": "active",
+          "rev": 1
+        }
+      ],
+      "permissions": [
+        "courses.read_own",
+        "assignments.submit_own",
+        "results.read_own"
+      ],
+      "expires_at": "2026-12-30T19:29:16+08:00",
+      "csrf_token": "DEMO_CSRF_NOT_VALID"
+    }
+  },
+  "ME-TEACHER": {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "url": "/api/auth/login",
+    "summary": "AUTH-01 使用学号、工号或管理员账号登录",
+    "request": {
+      "account": "T10001",
+      "password": "DEMO_INPUT_ONLY"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "U865dd2c3ed07502ecd8b6c06",
+      "account": "T10001",
+      "display_name": "陈老师",
+      "role": "teacher",
+      "status": "active",
+      "rev": 2,
+      "profile": null,
+      "password_set": true,
+      "teaching_classes": [
+        {
+          "course_id": "C1",
+          "course_code": "PY101",
+          "title": "Python 程序设计",
+          "class_id": "K1",
+          "class_code": "01",
+          "label": "Python 一班",
+          "term": "2026 秋季",
+          "status": "active",
+          "rev": 1
+        }
+      ],
+      "permissions": [
+        "classes.read_assigned",
+        "assignments.issue",
+        "books.review",
+        "grades.publish",
+        "grades.export"
+      ],
+      "expires_at": "2026-12-30T19:29:16+08:00",
+      "csrf_token": "DEMO_CSRF_NOT_VALID"
+    }
+  },
+  "ERR-403": {
+    "method": "GET",
+    "path": "/api/admin/users",
+    "url": "/api/admin/users",
+    "summary": "ADM-01 搜索本校用户",
+    "request": null,
+    "status": 403,
+    "response": {
+      "code": "FORBIDDEN",
+      "message": "当前身份无权执行此操作。",
+      "request_id": "DEMO_REQUEST",
+      "retryable": false
+    }
+  },
+  "ERR-404": {
+    "method": "GET",
+    "path": "/api/teacher/classes/{kid}/members",
+    "url": "/api/teacher/classes/K2/members",
+    "summary": "任教班的在读学生，包括尚未提交的同学",
+    "request": null,
+    "status": 404,
+    "response": {
+      "code": "NOT_FOUND",
+      "message": "找不到这条记录或没有查看权限。",
+      "request_id": "DEMO_REQUEST",
+      "retryable": false
+    }
+  },
+  "ERR-422": {
+    "method": "POST",
+    "path": "/api/admin/users",
+    "url": "/api/admin/users",
+    "summary": "ADM-03 创建单个用户",
+    "request": {
+      "account": "校验不通过"
+    },
+    "status": 422,
+    "response": {
+      "code": "INVALID_REQUEST",
+      "message": "请检查请求字段、长度和类型。",
+      "request_id": "DEMO_REQUEST",
+      "retryable": false,
+      "field": "account"
+    }
+  },
+  "ADM-09": {
+    "method": "GET",
+    "path": "/api/admin/courses",
+    "url": "/api/admin/courses",
+    "summary": "ADM-09 查课程目录",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "course_id": "C1",
+          "course_code": "PY101",
+          "title": "Python 程序设计"
+        }
+      ]
+    }
+  },
+  "ADM-10": {
+    "method": "GET",
+    "path": "/api/admin/classes",
+    "url": "/api/admin/classes",
+    "summary": "ADM-10 查教学班及名册人数",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "course_id": "C1",
+          "course_code": "PY101",
+          "title": "Python 程序设计",
+          "class_id": "K1",
+          "class_code": "01",
+          "label": "Python 一班",
+          "term": "2026 秋季",
+          "status": "active",
+          "rev": 1,
+          "students": 2,
+          "teachers": 1
+        },
+        {
+          "course_id": "C1",
+          "course_code": "PY101",
+          "title": "Python 程序设计",
+          "class_id": "K2",
+          "class_code": "02",
+          "label": "Python 二班",
+          "term": "2026 秋季",
+          "status": "active",
+          "rev": 1,
+          "students": 1,
+          "teachers": 1
+        }
+      ]
+    }
+  },
+  "ADM-11": {
+    "method": "POST",
+    "path": "/api/admin/classes",
+    "url": "/api/admin/classes",
+    "summary": "ADM-11 在指定课程下开班",
+    "request": {
+      "course_id": "C1",
+      "term": "2026 秋季",
+      "class_code": "03",
+      "label": "Python 三班"
+    },
+    "status": 201,
+    "response": {
+      "course_id": "C1",
+      "course_code": "PY101",
+      "title": "Python 程序设计",
+      "class_id": "K71b9642ea047ce5b95259911",
+      "class_code": "03",
+      "label": "Python 三班",
+      "term": "2026 秋季",
+      "status": "active",
+      "rev": 1,
+      "students": 0,
+      "teachers": 0
+    }
+  },
+  "ADM-12": {
+    "method": "PATCH",
+    "path": "/api/admin/classes/{kid}",
+    "url": "/api/admin/classes/K71b9642ea047ce5b95259911",
+    "summary": "ADM-12 更名、归档或恢复教学班",
+    "request": {
+      "rev": 1,
+      "label": "Python 三班 · 实验"
+    },
+    "status": 200,
+    "response": {
+      "course_id": "C1",
+      "course_code": "PY101",
+      "title": "Python 程序设计",
+      "class_id": "K71b9642ea047ce5b95259911",
+      "class_code": "03",
+      "label": "Python 三班 · 实验",
+      "term": "2026 秋季",
+      "status": "active",
+      "rev": 2,
+      "students": 0,
+      "teachers": 0
+    }
+  },
+  "ERR-409": {
+    "method": "PATCH",
+    "path": "/api/admin/classes/{kid}",
+    "url": "/api/admin/classes/K71b9642ea047ce5b95259911",
+    "summary": "ADM-12 更名、归档或恢复教学班",
+    "request": {
+      "rev": 1,
+      "label": "旧版"
+    },
+    "status": 409,
+    "response": {
+      "code": "CONFLICT",
+      "message": "记录已变化，请刷新后重试。",
+      "request_id": "DEMO_REQUEST",
+      "retryable": false
+    }
+  },
+  "ADM-03": {
+    "method": "POST",
+    "path": "/api/admin/users",
+    "url": "/api/admin/users",
+    "summary": "ADM-03 创建单个用户",
+    "request": {
+      "account": "T10005",
+      "display_name": "周老师",
+      "role": "teacher"
+    },
+    "status": 201,
+    "response": {
+      "user_id": "U66ac0c9d7fa6bfd3cbb419fc",
+      "account": "T10005",
+      "display_name": "周老师",
+      "role": "teacher",
+      "status": "active",
+      "rev": 1,
+      "profile": null,
+      "password_set": false
+    }
+  },
+  "ADM-02": {
+    "method": "GET",
+    "path": "/api/admin/users/{uid}",
+    "url": "/api/admin/users/U66ac0c9d7fa6bfd3cbb419fc",
+    "summary": "ADM-02 用户身份资料",
+    "request": null,
+    "status": 200,
+    "response": {
+      "user_id": "U66ac0c9d7fa6bfd3cbb419fc",
+      "account": "T10005",
+      "display_name": "周老师",
+      "role": "teacher",
+      "status": "active",
+      "rev": 1,
+      "profile": null,
+      "password_set": false
+    }
+  },
+  "ADM-04": {
+    "method": "PATCH",
+    "path": "/api/admin/users/{uid}",
+    "url": "/api/admin/users/U66ac0c9d7fa6bfd3cbb419fc",
+    "summary": "ADM-04 修改显示名",
+    "request": {
+      "rev": 1,
+      "display_name": "周老师（代课）"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "U66ac0c9d7fa6bfd3cbb419fc",
+      "account": "T10005",
+      "display_name": "周老师（代课）",
+      "role": "teacher",
+      "status": "active",
+      "rev": 2,
+      "profile": null,
+      "password_set": false
+    }
+  },
+  "ADM-05": {
+    "method": "PATCH",
+    "path": "/api/admin/users/{uid}/status",
+    "url": "/api/admin/users/U66ac0c9d7fa6bfd3cbb419fc/status",
+    "summary": "ADM-05 启停账号并令旧会话失效",
+    "request": {
+      "rev": 2,
+      "status": "disabled"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "U66ac0c9d7fa6bfd3cbb419fc",
+      "account": "T10005",
+      "display_name": "周老师（代课）",
+      "role": "teacher",
+      "status": "disabled",
+      "rev": 3,
+      "profile": null,
+      "password_set": false
+    }
+  },
+  "ADM-07": {
+    "method": "PATCH",
+    "path": "/api/admin/users/{uid}/role",
+    "url": "/api/admin/users/U66ac0c9d7fa6bfd3cbb419fc/role",
+    "summary": "ADM-07 主管调整无任课关系的教职工角色",
+    "request": {
+      "rev": 3,
+      "role": "admin"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "U66ac0c9d7fa6bfd3cbb419fc",
+      "account": "T10005",
+      "display_name": "周老师（代课）",
+      "role": "admin",
+      "status": "disabled",
+      "rev": 4,
+      "profile": null,
+      "password_set": false
+    }
+  },
+  "ADM-08": {
+    "method": "POST",
+    "path": "/api/admin/users/import",
+    "url": "/api/admin/users/import",
+    "summary": "ADM-08 批量录入学生名册，整批提交",
+    "request": {
+      "items": [
+        {
+          "account": "0001235",
+          "role": "student",
+          "display_name": "叶同学"
+        },
+        {
+          "account": "0001236",
+          "role": "student",
+          "display_name": "林同学"
+        }
+      ]
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "user_id": "Uafcb5206a6f745d74c389a36",
+          "account": "0001235",
+          "display_name": "叶同学",
+          "role": "student",
+          "status": "active",
+          "rev": 1,
+          "profile": {
+            "department": "",
+            "major": "",
+            "grade": "",
+            "administrative_class": "",
+            "student_no": "0001235",
+            "enrollment_status": "active"
+          },
+          "password_set": false
+        },
+        {
+          "user_id": "U4f25523edd71c310e6268766",
+          "account": "0001236",
+          "display_name": "林同学",
+          "role": "student",
+          "status": "active",
+          "rev": 1,
+          "profile": {
+            "department": "",
+            "major": "",
+            "grade": "",
+            "administrative_class": "",
+            "student_no": "0001236",
+            "enrollment_status": "active"
+          },
+          "password_set": false
+        }
+      ]
+    }
+  },
+  "ADM-18": {
+    "method": "PATCH",
+    "path": "/api/admin/students/{uid}/academic-profile",
+    "url": "/api/admin/students/Uafcb5206a6f745d74c389a36/academic-profile",
+    "summary": "ADM-18 更新行政班与院系资料，不改教学班",
+    "request": {
+      "rev": 1,
+      "profile": {
+        "department": "计算机学院",
+        "major": "软件工程",
+        "grade": "2023",
+        "administrative_class": "软件一班"
+      }
+    },
+    "status": 200,
+    "response": {
+      "user_id": "Uafcb5206a6f745d74c389a36",
+      "account": "0001235",
+      "display_name": "叶同学",
+      "role": "student",
+      "status": "active",
+      "rev": 2,
+      "profile": {
+        "department": "计算机学院",
+        "major": "软件工程",
+        "grade": "2023",
+        "administrative_class": "软件一班",
+        "student_no": "0001235",
+        "enrollment_status": "active"
+      },
+      "password_set": false
+    }
+  },
+  "ADM-17": {
+    "method": "POST",
+    "path": "/api/admin/students/{uid}/renumber",
+    "url": "/api/admin/students/Uafcb5206a6f745d74c389a36/renumber",
+    "summary": "ADM-17 修改登录学号，保留内部身份",
+    "request": {
+      "rev": 2,
+      "new_account": "0001237"
+    },
+    "status": 200,
+    "response": {
+      "user_id": "Uafcb5206a6f745d74c389a36",
+      "account": "0001237",
+      "display_name": "叶同学",
+      "role": "student",
+      "status": "active",
+      "rev": 3,
+      "profile": {
+        "department": "计算机学院",
+        "major": "软件工程",
+        "grade": "2023",
+        "administrative_class": "软件一班",
+        "student_no": "0001237",
+        "enrollment_status": "active"
+      },
+      "password_set": false
+    }
+  },
+  "ADM-14": {
+    "method": "POST",
+    "path": "/api/admin/classes/{kid}/members",
+    "url": "/api/admin/classes/K1/members",
+    "summary": "ADM-14 给学生分班或分配教师",
+    "request": {
+      "user_id": "Uafcb5206a6f745d74c389a36",
+      "kind": "student"
+    },
+    "status": 201,
+    "response": {
+      "membership_id": "M8dfbe401480dde723e44fba7",
+      "class_id": "K1",
+      "user_id": "Uafcb5206a6f745d74c389a36",
+      "display_name": "叶同学",
+      "account": "0001237",
+      "kind": "student",
+      "started_at": "2026-12-30T11:29:16+08:00",
+      "ended_at": null
+    }
+  },
+  "MEMBERS-AFTER-ADD": {
+    "method": "GET",
+    "path": "/api/admin/classes/{kid}/members",
+    "url": "/api/admin/classes/K1/members",
+    "summary": "ADM-13 查看当前在读与任课关系",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "membership_id": "Mba6699c8a78f67762d0e08c3",
+          "class_id": "K1",
+          "user_id": "U865dd2c3ed07502ecd8b6c06",
+          "display_name": "陈老师",
+          "account": "T10001",
+          "kind": "teacher",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        },
+        {
+          "membership_id": "M8dfbe401480dde723e44fba7",
+          "class_id": "K1",
+          "user_id": "Uafcb5206a6f745d74c389a36",
+          "display_name": "叶同学",
+          "account": "0001237",
+          "kind": "student",
+          "started_at": "2026-12-30T11:29:16+08:00",
+          "ended_at": null
+        },
+        {
+          "membership_id": "M4d0f8496e8825c9db7813443",
+          "class_id": "K1",
+          "user_id": "U4d3aabd698e591b7cc6c4d8c",
+          "display_name": "小王",
+          "account": "202311012116",
+          "kind": "student",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        },
+        {
+          "membership_id": "M4e2b1e70f9b0d84120426ae4",
+          "class_id": "K1",
+          "user_id": "U460e9586cdb1dee007ddcc2c",
+          "display_name": "小李",
+          "account": "202311012117",
+          "kind": "student",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        }
+      ]
+    }
+  },
+  "ADM-15": {
+    "method": "PATCH",
+    "path": "/api/admin/memberships/{mid}",
+    "url": "/api/admin/memberships/M8dfbe401480dde723e44fba7",
+    "summary": "ADM-15 结束一段在读或任课关系",
+    "request": {
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "membership_id": "M8dfbe401480dde723e44fba7",
+      "class_id": "K1",
+      "user_id": "Uafcb5206a6f745d74c389a36",
+      "display_name": "叶同学",
+      "account": "0001237",
+      "kind": "student",
+      "started_at": "2026-12-30T11:29:16+08:00",
+      "ended_at": "2026-12-30T11:29:16+08:00"
+    }
+  },
+  "ADM-13": {
+    "method": "GET",
+    "path": "/api/admin/classes/{kid}/members",
+    "url": "/api/admin/classes/K1/members",
+    "summary": "ADM-13 查看当前在读与任课关系",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "membership_id": "Mba6699c8a78f67762d0e08c3",
+          "class_id": "K1",
+          "user_id": "U865dd2c3ed07502ecd8b6c06",
+          "display_name": "陈老师",
+          "account": "T10001",
+          "kind": "teacher",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        },
+        {
+          "membership_id": "M4d0f8496e8825c9db7813443",
+          "class_id": "K1",
+          "user_id": "U4d3aabd698e591b7cc6c4d8c",
+          "display_name": "小王",
+          "account": "202311012116",
+          "kind": "student",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        },
+        {
+          "membership_id": "M4e2b1e70f9b0d84120426ae4",
+          "class_id": "K1",
+          "user_id": "U460e9586cdb1dee007ddcc2c",
+          "display_name": "小李",
+          "account": "202311012117",
+          "kind": "student",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        }
+      ]
+    }
+  },
+  "STU-04": {
+    "method": "GET",
+    "path": "/api/v1/courses",
+    "url": "/api/v1/courses",
+    "summary": "我的教学班，无成员清单或人数",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "course_id": "C1",
+          "course_code": "PY101",
+          "title": "Python 程序设计",
+          "class_id": "K1",
+          "class_code": "01",
+          "label": "Python 一班",
+          "term": "2026 秋季",
+          "status": "active",
+          "rev": 1,
+          "role": "student",
+          "class_label": "Python 一班"
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "STU-05": {
+    "method": "GET",
+    "path": "/api/v1/courses/{course_id}/assignments",
+    "url": "/api/v1/courses/C1/assignments?class_id=K1",
+    "summary": "指定教学班中已派给本人的作业",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "assignment_id": "A17a04909e763a172308c7345",
+          "title": "条件与循环 · 统计及格人数",
+          "state": "open",
+          "opens_at": "2026-12-30T11:29:12+08:00",
+          "due_at": "2027-01-29T11:29:12+08:00"
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "STU-06": {
+    "method": "GET",
+    "path": "/api/v1/assignments/{assignment_id}",
+    "url": "/api/v1/assignments/A17a04909e763a172308c7345",
+    "summary": "06 打开作业",
+    "request": null,
+    "status": 200,
+    "response": {
+      "assignment_id": "A17a04909e763a172308c7345",
+      "title": "条件与循环 · 统计及格人数",
+      "state": "open",
+      "opens_at": "2026-12-30T11:29:12+08:00",
+      "due_at": "2027-01-29T11:29:12+08:00",
+      "course_id": "C1",
+      "max_attempts": 10,
+      "policy_rev": 1,
+      "note": "本次练习只支持题目指定的六行模板。",
+      "items": [
+        {
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "code": "Q01",
+          "title": "统计及格人数",
+          "kind": "original",
+          "parent_item_id": null,
+          "statement": "统计列表中成绩不低于 60 分的人数。",
+          "input_rule": "输入 0 到 100 之间的整数列表，允许空列表。自定义试跑最多 100 个整数。",
+          "starter_code": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+          "suite_id": "T1",
+          "policy_rev": 1,
+          "remaining_attempts": 10,
+          "hint_limit": 3,
+          "ask_enabled": true,
+          "public_cases": [
+            {
+              "case_id": "P01",
+              "input": [
+                70,
+                80
+              ],
+              "expected": 2
+            },
+            {
+              "case_id": "P02",
+              "input": [
+                59,
+                60,
+                85
+              ],
+              "expected": 2
+            },
+            {
+              "case_id": "P03",
+              "input": [],
+              "expected": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "STU-07": {
+    "method": "POST",
+    "path": "/api/v1/items/{item_id}/runs",
+    "url": "/api/v1/items/I2cfdcdcbc3f2f452f3c8f7e2/runs",
+    "summary": "07 试跑草稿",
+    "request": {
+      "mode": "public",
+      "source": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n"
+    },
+    "status": 200,
+    "response": {
+      "mode": "public",
+      "results": [
+        {
+          "input": [
+            70,
+            80
+          ],
+          "expected": 2,
+          "actual": 2,
+          "passed": true
+        },
+        {
+          "input": [
+            59,
+            60,
+            85
+          ],
+          "expected": 2,
+          "actual": 1,
+          "passed": false
+        },
+        {
+          "input": [],
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        }
+      ],
+      "counted": false
+    }
+  },
+  "STU-08": {
+    "method": "POST",
+    "path": "/api/v1/items/{item_id}/submissions",
+    "url": "/api/v1/items/I2cfdcdcbc3f2f452f3c8f7e2/submissions",
+    "summary": "08 正式提交一次",
+    "request": {
+      "source": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+      "expected_suite_id": "T1",
+      "expected_policy_rev": 1
+    },
+    "status": 201,
+    "response": {
+      "submission_id": "S2f617234fde93d84fab09c57",
+      "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+      "attempt_no": 1,
+      "suite_id": "T1",
+      "submitted_at": "2026-12-30T11:29:16+08:00",
+      "passed_count": 3,
+      "total_count": 5,
+      "provisional_score": 60,
+      "status": "needs_fix",
+      "probe_status": "not_run",
+      "review_code": "Pbb3e18f9f2-v01",
+      "source": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+      "public_results": [
+        {
+          "input": [
+            70,
+            80
+          ],
+          "expected": 2,
+          "actual": 2,
+          "passed": true,
+          "case_id": "P01"
+        },
+        {
+          "input": [
+            59,
+            60,
+            85
+          ],
+          "expected": 2,
+          "actual": 1,
+          "passed": false,
+          "case_id": "P02"
+        },
+        {
+          "input": [],
+          "expected": 0,
+          "actual": 0,
+          "passed": true,
+          "case_id": "P03"
+        }
+      ],
+      "decisions": [],
+      "effective_grade": null
+    }
+  },
+  "STU-10": {
+    "method": "GET",
+    "path": "/api/v1/submissions/{submission_id}",
+    "url": "/api/v1/submissions/S2f617234fde93d84fab09c57",
+    "summary": "10 回看指定版本",
+    "request": null,
+    "status": 200,
+    "response": {
+      "submission_id": "S2f617234fde93d84fab09c57",
+      "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+      "attempt_no": 1,
+      "suite_id": "T1",
+      "submitted_at": "2026-12-30T11:29:16+08:00",
+      "passed_count": 3,
+      "total_count": 5,
+      "provisional_score": 60,
+      "status": "needs_fix",
+      "probe_status": "not_run",
+      "review_code": "Pbb3e18f9f2-v01",
+      "source": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+      "public_results": [
+        {
+          "input": [
+            70,
+            80
+          ],
+          "expected": 2,
+          "actual": 2,
+          "passed": true,
+          "case_id": "P01"
+        },
+        {
+          "input": [
+            59,
+            60,
+            85
+          ],
+          "expected": 2,
+          "actual": 1,
+          "passed": false,
+          "case_id": "P02"
+        },
+        {
+          "input": [],
+          "expected": 0,
+          "actual": 0,
+          "passed": true,
+          "case_id": "P03"
+        }
+      ],
+      "decisions": [],
+      "effective_grade": null
+    }
+  },
+  "STU-HINT": {
+    "method": "POST",
+    "path": "/api/v1/submissions/{submission_id}/hints",
+    "url": "/api/v1/submissions/S2f617234fde93d84fab09c57/hints",
+    "summary": "22 获取一层公开证据提示",
+    "request": {
+      "level": 1
+    },
+    "status": 201,
+    "response": {
+      "level": 1,
+      "submission_id": "S2f617234fde93d84fab09c57",
+      "text": "先圈出题目中的“不低于”。如果成绩正好在及格线上，你会怎么计数？",
+      "source": "rules"
+    }
+  },
+  "STU-ASK": {
+    "method": "POST",
+    "path": "/api/v1/submissions/{submission_id}/help-requests",
+    "url": "/api/v1/submissions/S2f617234fde93d84fab09c57/help-requests",
+    "summary": "23 将本次问题和原稿一起交给教师",
+    "request": {
+      "text": "为什么边界处会少计？"
+    },
+    "status": 201,
+    "response": {
+      "text": "为什么边界处会少计？",
+      "help_id": "H6b6da00abbe6aba46a4cfe17",
+      "submission_id": "S2f617234fde93d84fab09c57",
+      "created_at": "2026-12-30T11:29:16+08:00",
+      "state": "open"
+    }
+  },
+  "T-QUEUE": {
+    "method": "GET",
+    "path": "/api/teacher/follow-up",
+    "url": "/api/teacher/follow-up?class_id=K1",
+    "summary": "当前任教班的待回答问题和最新自述",
+    "request": null,
+    "status": 200,
+    "response": {
+      "questions": [
+        {
+          "submission_id": "S2f617234fde93d84fab09c57",
+          "book_id": "B71552ca163289469a8894f93",
+          "sid": "Pbb3e18f9f2-v01",
+          "title": "Q01 统计及格人数",
+          "attempt_no": 1,
+          "suite_id": "T1",
+          "source": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+          "created_at": "2026-12-30T11:29:16+08:00",
+          "text": "为什么边界处会少计？",
+          "help_id": "H6b6da00abbe6aba46a4cfe17"
+        }
+      ],
+      "explanations": []
+    }
+  },
+  "T-REPLY": {
+    "method": "POST",
+    "path": "/api/teacher/reply",
+    "url": "/api/teacher/reply",
+    "summary": "只回复任教班指定原稿的求助",
+    "request": {
+      "submission_id": "S2f617234fde93d84fab09c57",
+      "help_id": "H6b6da00abbe6aba46a4cfe17",
+      "text": "试试输入只有一个及格分数的情况。",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "state": "replied"
+    }
+  },
+  "STU-SUPPORT": {
+    "method": "GET",
+    "path": "/api/v1/submissions/{submission_id}/support",
+    "url": "/api/v1/submissions/S2f617234fde93d84fab09c57/support",
+    "summary": "回看该次提交的提示和求助",
+    "request": null,
+    "status": 200,
+    "response": {
+      "hints": [
+        {
+          "level": 1,
+          "submission_id": "S2f617234fde93d84fab09c57",
+          "text": "先圈出题目中的“不低于”。如果成绩正好在及格线上，你会怎么计数？",
+          "source": "rules"
+        }
+      ],
+      "requests": [
+        {
+          "text": "为什么边界处会少计？",
+          "help_id": "H6b6da00abbe6aba46a4cfe17",
+          "submission_id": "S2f617234fde93d84fab09c57",
+          "created_at": "2026-12-30T11:29:16+08:00",
+          "state": "replied",
+          "reply": "试试输入只有一个及格分数的情况。",
+          "replied_at": "2026-12-30T11:29:16+08:00"
+        }
+      ],
+      "current": true,
+      "open": true
+    }
+  },
+  "STU-FIX": {
+    "method": "POST",
+    "path": "/api/v1/items/{item_id}/submissions",
+    "url": "/api/v1/items/I2cfdcdcbc3f2f452f3c8f7e2/submissions",
+    "summary": "08 正式提交一次",
+    "request": {
+      "source": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+      "expected_suite_id": "T1",
+      "expected_policy_rev": 1
+    },
+    "status": 201,
+    "response": {
+      "submission_id": "S38180a2d2b15b4d173a4a09f",
+      "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+      "attempt_no": 2,
+      "suite_id": "T1",
+      "submitted_at": "2026-12-30T11:29:16+08:00",
+      "passed_count": 5,
+      "total_count": 5,
+      "provisional_score": 100,
+      "status": "passed",
+      "probe_status": "clear",
+      "review_code": "Pbb3e18f9f2-v02",
+      "source": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+      "public_results": [
+        {
+          "input": [
+            70,
+            80
+          ],
+          "expected": 2,
+          "actual": 2,
+          "passed": true,
+          "case_id": "P01"
+        },
+        {
+          "input": [
+            59,
+            60,
+            85
+          ],
+          "expected": 2,
+          "actual": 2,
+          "passed": true,
+          "case_id": "P02"
+        },
+        {
+          "input": [],
+          "expected": 0,
+          "actual": 0,
+          "passed": true,
+          "case_id": "P03"
+        }
+      ],
+      "decisions": [],
+      "effective_grade": null,
+      "round_id": "Rda25daa2bf4074b728f61fc4"
+    }
+  },
+  "STU-09": {
+    "method": "GET",
+    "path": "/api/v1/items/{item_id}/submissions",
+    "url": "/api/v1/items/I2cfdcdcbc3f2f452f3c8f7e2/submissions",
+    "summary": "09 本人历史",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "submission_id": "S38180a2d2b15b4d173a4a09f",
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "attempt_no": 2,
+          "suite_id": "T1",
+          "submitted_at": "2026-12-30T11:29:16+08:00",
+          "passed_count": 5,
+          "total_count": 5,
+          "provisional_score": 100,
+          "status": "passed",
+          "probe_status": "clear"
+        },
+        {
+          "submission_id": "S2f617234fde93d84fab09c57",
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "attempt_no": 1,
+          "suite_id": "T1",
+          "submitted_at": "2026-12-30T11:29:16+08:00",
+          "passed_count": 3,
+          "total_count": 5,
+          "provisional_score": 60,
+          "status": "needs_fix",
+          "probe_status": "not_run"
+        }
+      ],
+      "next_cursor": null,
+      "effective_grade": null,
+      "latest_action": null
+    }
+  },
+  "STU-25": {
+    "method": "GET",
+    "path": "/api/v1/learning-rounds/{round_id}",
+    "url": "/api/v1/learning-rounds/Rda25daa2bf4074b728f61fc4",
+    "summary": "25 本人学习轮次",
+    "request": null,
+    "status": 200,
+    "response": {
+      "round_id": "Rda25daa2bf4074b728f61fc4",
+      "rev": 1,
+      "archived": false,
+      "old_submission_id": "S2f617234fde93d84fab09c57",
+      "new_submission_id": "S38180a2d2b15b4d173a4a09f",
+      "old_suite_id": "T1",
+      "new_suite_id": "T1",
+      "progress": {
+        "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+        "round_id": "Rda25daa2bf4074b728f61fc4",
+        "submission_id": "S38180a2d2b15b4d173a4a09f",
+        "fix": "passed",
+        "predict_example": "not_started",
+        "variant": "not_started",
+        "recalled": false,
+        "explanation_state": "none"
+      },
+      "challenge": {
+        "challenge_id": "Cfd07f35908c78066605074b3",
+        "kind": "predict",
+        "input": [
+          60,
+          60,
+          0
+        ],
+        "options": [
+          0,
+          2,
+          3
+        ]
+      },
+      "attempts": [],
+      "explanations": [],
+      "variant_item_id": "I1a08f9bd1a716691578fe231",
+      "variant_submission_id": null
+    }
+  },
+  "STU-26": {
+    "method": "POST",
+    "path": "/api/v1/learning-rounds/{round_id}/attempts",
+    "url": "/api/v1/learning-rounds/Rda25daa2bf4074b728f61fc4/attempts",
+    "summary": "26 预测、定位、自造反例或回看",
+    "request": {
+      "round_rev": 1,
+      "kind": "peek",
+      "challenge_id": "Cfd07f35908c78066605074b3"
+    },
+    "status": 201,
+    "response": {
+      "attempt": {
+        "attempt_id": "Abdf0e7db388834b5f12d5d24",
+        "kind": "peek",
+        "seq": 1,
+        "verdict": "viewed",
+        "input": [
+          60,
+          60,
+          0
+        ],
+        "observed": {
+          "input": [
+            60,
+            60,
+            0
+          ],
+          "expected": 2,
+          "actual": 2,
+          "passed": true
+        },
+        "old_actual": 0,
+        "positions": [
+          "0",
+          "1"
+        ]
+      },
+      "round_rev": 2,
+      "progress": {
+        "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+        "round_id": "Rda25daa2bf4074b728f61fc4",
+        "submission_id": "S38180a2d2b15b4d173a4a09f",
+        "fix": "passed",
+        "predict_example": "attempted",
+        "variant": "not_started",
+        "recalled": false,
+        "explanation_state": "none"
+      },
+      "next_challenge": {
+        "challenge_id": "Cc4165e85010bda4fe364c92d",
+        "kind": "predict",
+        "input": [
+          60,
+          60,
+          1
+        ],
+        "options": [
+          0,
+          2,
+          3
+        ]
+      }
+    }
+  },
+  "STU-27": {
+    "method": "POST",
+    "path": "/api/v1/learning-rounds/{round_id}/explanations",
+    "url": "/api/v1/learning-rounds/Rda25daa2bf4074b728f61fc4/explanations",
+    "summary": "27 追加修改原因，独立待教师确认",
+    "request": {
+      "text": "及格包含恰好 60 分。",
+      "round_rev": 2
+    },
+    "status": 201,
+    "response": {
+      "explanation_id": "E15a51f98c63fc0c8eab1def0",
+      "round_id": "Rda25daa2bf4074b728f61fc4",
+      "rev": 1,
+      "text": "及格包含恰好 60 分。",
+      "review_rev": 0,
+      "state": "pending"
+    }
+  },
+  "T-REVIEW": {
+    "method": "POST",
+    "path": "/api/teacher/review-explanation",
+    "url": "/api/teacher/review-explanation",
+    "summary": "确认或撤销本人任教班的最新自述",
+    "request": {
+      "submission_id": "S38180a2d2b15b4d173a4a09f",
+      "explanation_id": "E15a51f98c63fc0c8eab1def0",
+      "review_rev": 0,
+      "action": "confirm",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "state": "confirmed"
+    }
+  },
+  "STU-24": {
+    "method": "GET",
+    "path": "/api/v1/assignments/{assignment_id}/progress",
+    "url": "/api/v1/assignments/A17a04909e763a172308c7345/progress",
+    "summary": "24 学习进度",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "round_id": "Rda25daa2bf4074b728f61fc4",
+          "submission_id": "S38180a2d2b15b4d173a4a09f",
+          "fix": "passed",
+          "predict_example": "attempted",
+          "variant": "not_started",
+          "recalled": false,
+          "explanation_state": "confirmed"
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "T-MEMBERS": {
+    "method": "GET",
+    "path": "/api/teacher/classes/{kid}/members",
+    "url": "/api/teacher/classes/K1/members",
+    "summary": "任教班的在读学生，包括尚未提交的同学",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "membership_id": "M4d0f8496e8825c9db7813443",
+          "class_id": "K1",
+          "user_id": "U4d3aabd698e591b7cc6c4d8c",
+          "display_name": "小王",
+          "account": "202311012116",
+          "kind": "student",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        },
+        {
+          "membership_id": "M4e2b1e70f9b0d84120426ae4",
+          "class_id": "K1",
+          "user_id": "U460e9586cdb1dee007ddcc2c",
+          "display_name": "小李",
+          "account": "202311012117",
+          "kind": "student",
+          "started_at": "2026-12-30T11:29:12+08:00",
+          "ended_at": null
+        }
+      ]
+    }
+  },
+  "T-TASKS": {
+    "method": "GET",
+    "path": "/api/teacher/classes/{kid}/assignments",
+    "url": "/api/teacher/classes/K1/assignments",
+    "summary": "任教班作业，人数与原稿数分开",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "assignment_id": "A17a04909e763a172308c7345",
+          "class_id": "K1",
+          "title": "条件与循环 · 统计及格人数",
+          "due_at": "2027-01-29T11:29:12+08:00",
+          "expected": 2,
+          "submitted": 1,
+          "submissions": 2
+        }
+      ]
+    }
+  },
+  "T-ROSTER": {
+    "method": "GET",
+    "path": "/api/teacher/assignments/{aid}/roster",
+    "url": "/api/teacher/assignments/A17a04909e763a172308c7345/roster",
+    "summary": "本次应交名单与每人的原题提交份数",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "user_id": "U4d3aabd698e591b7cc6c4d8c",
+          "display_name": "小王",
+          "account": "202311012116",
+          "review_code": "Pbb3e18f9f2",
+          "originals": 2,
+          "enrolled": true
+        },
+        {
+          "user_id": "U460e9586cdb1dee007ddcc2c",
+          "display_name": "小李",
+          "account": "202311012117",
+          "review_code": "P597b7c8318",
+          "originals": 0,
+          "enrolled": true
+        }
+      ]
+    }
+  },
+  "T-ISSUE": {
+    "method": "POST",
+    "path": "/api/teacher/classes/{kid}/assignments",
+    "url": "/api/teacher/classes/K1/assignments",
+    "summary": "任课教师按当前名册开放练习",
+    "request": {
+      "title": "再次练习",
+      "template": "A3",
+      "confirm": true
+    },
+    "status": 201,
+    "response": {
+      "assignment_id": "Af587daa1c8e6dd02ac858dde",
+      "class_id": "K1",
+      "title": "再次练习",
+      "due_at": "2027-01-29T11:29:16+08:00",
+      "expected": 2,
+      "submitted": 0,
+      "submissions": 0
+    }
+  },
+  "T-LIST": {
+    "method": "POST",
+    "path": "/api/book/list",
+    "url": "/api/book/list",
+    "summary": "任教班成绩册列表",
+    "request": {},
+    "status": 200,
+    "response": {
+      "books": [
+        {
+          "id": "B71552ca163289469a8894f93",
+          "course": "Python 程序设计 · Python 一班",
+          "title": "Q01 统计及格人数 · T1 · 第 1 组",
+          "source": "学生提交",
+          "n": 2,
+          "graded": 2,
+          "reviewed": 0,
+          "released": 0,
+          "flag": null,
+          "assignment_id": "A17a04909e763a172308c7345",
+          "class_id": "K1",
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "rev": 2
+        }
+      ]
+    }
+  },
+  "T-BOOK": {
+    "method": "POST",
+    "path": "/api/book/get",
+    "url": "/api/book/get",
+    "summary": "读取任教班内可复核的课堂册",
+    "request": {
+      "book": "B71552ca163289469a8894f93"
+    },
+    "status": 200,
+    "response": {
+      "id": "B71552ca163289469a8894f93",
+      "practice": {
+        "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+        "suite_id": "T1"
+      },
+      "rev": 2,
+      "course": "Python 程序设计 · Python 一班",
+      "task": {
+        "function": "count_pass",
+        "title": "Q01 统计及格人数 · T1 · 第 1 组",
+        "prompt": "统计列表中成绩不低于 60 分的人数。 输入 0 到 100 之间的整数列表，允许空列表。自定义试跑最多 100 个整数。",
+        "rubric": "初分按提交时的 5 组测试四舍五入。下方仅列公开样例，质检只用于复核。同一学生的每次提交单独批改，编号末尾 v01 表示第 1 次。",
+        "tests": [
+          {
+            "args": [
+              [
+                70,
+                80
+              ]
+            ],
+            "expected": 2
+          },
+          {
+            "args": [
+              [
+                59,
+                60,
+                85
+              ]
+            ],
+            "expected": 2
+          },
+          {
+            "args": [
+              []
+            ],
+            "expected": 0
+          }
+        ],
+        "reference": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+        "domain": [
+          {
+            "type": "int[]",
+            "min": 0,
+            "max": 100,
+            "minLen": 0,
+            "maxLen": 100
+          }
+        ]
+      },
+      "students": {
+        "Pbb3e18f9f2-v01": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+        "Pbb3e18f9f2-v02": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n"
+      },
+      "source": "学生提交",
+      "created": "2026-12-30 11:29:16",
+      "auto": {
+        "Pbb3e18f9f2-v01": {
+          "passed": 3,
+          "total": 5,
+          "score": 60,
+          "note": "",
+          "hits": [
+            {
+              "tool": "output",
+              "source": "原测",
+              "args": [
+                [
+                  59,
+                  60,
+                  85
+                ]
+              ],
+              "want": "2",
+              "got": "1"
+            }
+          ]
+        },
+        "Pbb3e18f9f2-v02": {
+          "passed": 5,
+          "total": 5,
+          "score": 100,
+          "note": "",
+          "hits": []
+        }
+      },
+      "marks": {},
+      "published": {},
+      "versions": {},
+      "history": [
+        {
+          "at": "2026-12-30 11:29:16",
+          "kind": "收到学生原稿",
+          "who": "Pbb3e18f9f2-v01",
+          "score": 60
+        },
+        {
+          "at": "2026-12-30 11:29:16",
+          "kind": "收到学生原稿",
+          "who": "Pbb3e18f9f2-v02",
+          "score": 100
+        }
+      ],
+      "report": null,
+      "run": 0
+    }
+  },
+  "T-SAVE": {
+    "method": "POST",
+    "path": "/api/book/save",
+    "url": "/api/book/save",
+    "summary": "保存草稿",
+    "request": {
+      "book": "B71552ca163289469a8894f93",
+      "rev": 2,
+      "sid": "Pbb3e18f9f2-v02",
+      "score": 95.5,
+      "comment": "边界已处理，再验证一个相邻输入。"
+    },
+    "status": 200,
+    "response": {
+      "book": {
+        "id": "B71552ca163289469a8894f93",
+        "practice": {
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "suite_id": "T1"
+        },
+        "rev": 3,
+        "course": "Python 程序设计 · Python 一班",
+        "task": {
+          "function": "count_pass",
+          "title": "Q01 统计及格人数 · T1 · 第 1 组",
+          "prompt": "统计列表中成绩不低于 60 分的人数。 输入 0 到 100 之间的整数列表，允许空列表。自定义试跑最多 100 个整数。",
+          "rubric": "初分按提交时的 5 组测试四舍五入。下方仅列公开样例，质检只用于复核。同一学生的每次提交单独批改，编号末尾 v01 表示第 1 次。",
+          "tests": [
+            {
+              "args": [
+                [
+                  70,
+                  80
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                [
+                  59,
+                  60,
+                  85
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                []
+              ],
+              "expected": 0
+            }
+          ],
+          "reference": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+          "domain": [
+            {
+              "type": "int[]",
+              "min": 0,
+              "max": 100,
+              "minLen": 0,
+              "maxLen": 100
+            }
+          ]
+        },
+        "students": {
+          "Pbb3e18f9f2-v01": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+          "Pbb3e18f9f2-v02": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n"
+        },
+        "source": "学生提交",
+        "created": "2026-12-30 11:29:16",
+        "auto": {
+          "Pbb3e18f9f2-v01": {
+            "passed": 3,
+            "total": 5,
+            "score": 60,
+            "note": "",
+            "hits": [
+              {
+                "tool": "output",
+                "source": "原测",
+                "args": [
+                  [
+                    59,
+                    60,
+                    85
+                  ]
+                ],
+                "want": "2",
+                "got": "1"
+              }
+            ]
+          },
+          "Pbb3e18f9f2-v02": {
+            "passed": 5,
+            "total": 5,
+            "score": 100,
+            "note": "",
+            "hits": []
+          }
+        },
+        "marks": {
+          "Pbb3e18f9f2-v02": {
+            "score": 95.5,
+            "comment": "边界已处理，再验证一个相邻输入。",
+            "at": "2026-12-30 11:29:16"
+          }
+        },
+        "published": {},
+        "versions": {},
+        "history": [
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v01",
+            "score": 60
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 100
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "保存批改",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5
+          }
+        ],
+        "report": null,
+        "run": 0
+      }
+    }
+  },
+  "T-PUBLISH": {
+    "method": "POST",
+    "path": "/api/book/publish",
+    "url": "/api/book/publish",
+    "summary": "按稿发布",
+    "request": {
+      "book": "B71552ca163289469a8894f93",
+      "rev": 3,
+      "sid": "Pbb3e18f9f2-v02",
+      "score": 95.5,
+      "comment": "边界已处理，再验证一个相邻输入。",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "book": {
+        "id": "B71552ca163289469a8894f93",
+        "practice": {
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "suite_id": "T1"
+        },
+        "rev": 4,
+        "course": "Python 程序设计 · Python 一班",
+        "task": {
+          "function": "count_pass",
+          "title": "Q01 统计及格人数 · T1 · 第 1 组",
+          "prompt": "统计列表中成绩不低于 60 分的人数。 输入 0 到 100 之间的整数列表，允许空列表。自定义试跑最多 100 个整数。",
+          "rubric": "初分按提交时的 5 组测试四舍五入。下方仅列公开样例，质检只用于复核。同一学生的每次提交单独批改，编号末尾 v01 表示第 1 次。",
+          "tests": [
+            {
+              "args": [
+                [
+                  70,
+                  80
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                [
+                  59,
+                  60,
+                  85
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                []
+              ],
+              "expected": 0
+            }
+          ],
+          "reference": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+          "domain": [
+            {
+              "type": "int[]",
+              "min": 0,
+              "max": 100,
+              "minLen": 0,
+              "maxLen": 100
+            }
+          ]
+        },
+        "students": {
+          "Pbb3e18f9f2-v01": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+          "Pbb3e18f9f2-v02": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n"
+        },
+        "source": "学生提交",
+        "created": "2026-12-30 11:29:16",
+        "auto": {
+          "Pbb3e18f9f2-v01": {
+            "passed": 3,
+            "total": 5,
+            "score": 60,
+            "note": "",
+            "hits": [
+              {
+                "tool": "output",
+                "source": "原测",
+                "args": [
+                  [
+                    59,
+                    60,
+                    85
+                  ]
+                ],
+                "want": "2",
+                "got": "1"
+              }
+            ]
+          },
+          "Pbb3e18f9f2-v02": {
+            "passed": 5,
+            "total": 5,
+            "score": 100,
+            "note": "",
+            "hits": []
+          }
+        },
+        "marks": {
+          "Pbb3e18f9f2-v02": {
+            "score": 95.5,
+            "comment": "边界已处理，再验证一个相邻输入。",
+            "at": "2026-12-30 11:29:16"
+          }
+        },
+        "published": {
+          "Pbb3e18f9f2-v02": {
+            "score": 95.5,
+            "comment": "边界已处理，再验证一个相邻输入。",
+            "at": "2026-12-30 11:29:16",
+            "version": 1
+          }
+        },
+        "versions": {
+          "Pbb3e18f9f2-v02": 1
+        },
+        "history": [
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v01",
+            "score": 60
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 100
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "保存批改",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "保存批改",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "发布",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5,
+            "version": 1
+          }
+        ],
+        "report": null,
+        "run": 0
+      }
+    }
+  },
+  "T-WITHDRAW": {
+    "method": "POST",
+    "path": "/api/book/withdraw",
+    "url": "/api/book/withdraw",
+    "summary": "撤回当前发布版本",
+    "request": {
+      "book": "B71552ca163289469a8894f93",
+      "rev": 4,
+      "sid": "Pbb3e18f9f2-v02",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "book": {
+        "id": "B71552ca163289469a8894f93",
+        "practice": {
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "suite_id": "T1"
+        },
+        "rev": 5,
+        "course": "Python 程序设计 · Python 一班",
+        "task": {
+          "function": "count_pass",
+          "title": "Q01 统计及格人数 · T1 · 第 1 组",
+          "prompt": "统计列表中成绩不低于 60 分的人数。 输入 0 到 100 之间的整数列表，允许空列表。自定义试跑最多 100 个整数。",
+          "rubric": "初分按提交时的 5 组测试四舍五入。下方仅列公开样例，质检只用于复核。同一学生的每次提交单独批改，编号末尾 v01 表示第 1 次。",
+          "tests": [
+            {
+              "args": [
+                [
+                  70,
+                  80
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                [
+                  59,
+                  60,
+                  85
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                []
+              ],
+              "expected": 0
+            }
+          ],
+          "reference": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+          "domain": [
+            {
+              "type": "int[]",
+              "min": 0,
+              "max": 100,
+              "minLen": 0,
+              "maxLen": 100
+            }
+          ]
+        },
+        "students": {
+          "Pbb3e18f9f2-v01": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+          "Pbb3e18f9f2-v02": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n"
+        },
+        "source": "学生提交",
+        "created": "2026-12-30 11:29:16",
+        "auto": {
+          "Pbb3e18f9f2-v01": {
+            "passed": 3,
+            "total": 5,
+            "score": 60,
+            "note": "",
+            "hits": [
+              {
+                "tool": "output",
+                "source": "原测",
+                "args": [
+                  [
+                    59,
+                    60,
+                    85
+                  ]
+                ],
+                "want": "2",
+                "got": "1"
+              }
+            ]
+          },
+          "Pbb3e18f9f2-v02": {
+            "passed": 5,
+            "total": 5,
+            "score": 100,
+            "note": "",
+            "hits": []
+          }
+        },
+        "marks": {
+          "Pbb3e18f9f2-v02": {
+            "score": 95.5,
+            "comment": "边界已处理，再验证一个相邻输入。",
+            "at": "2026-12-30 11:29:16"
+          }
+        },
+        "published": {},
+        "versions": {
+          "Pbb3e18f9f2-v02": 1
+        },
+        "history": [
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v01",
+            "score": 60
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 100
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "保存批改",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "保存批改",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "发布",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5,
+            "version": 1
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "撤回",
+            "who": "Pbb3e18f9f2-v02",
+            "version": 1
+          }
+        ],
+        "report": null,
+        "run": 0
+      }
+    }
+  },
+  "T-RELEASE": {
+    "method": "POST",
+    "path": "/api/book/release",
+    "url": "/api/book/release",
+    "summary": "批量发布已确认草稿",
+    "request": {
+      "book": "B71552ca163289469a8894f93",
+      "rev": 5,
+      "ids": [
+        "Pbb3e18f9f2-v02"
+      ],
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "book": {
+        "id": "B71552ca163289469a8894f93",
+        "practice": {
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "suite_id": "T1"
+        },
+        "rev": 6,
+        "course": "Python 程序设计 · Python 一班",
+        "task": {
+          "function": "count_pass",
+          "title": "Q01 统计及格人数 · T1 · 第 1 组",
+          "prompt": "统计列表中成绩不低于 60 分的人数。 输入 0 到 100 之间的整数列表，允许空列表。自定义试跑最多 100 个整数。",
+          "rubric": "初分按提交时的 5 组测试四舍五入。下方仅列公开样例，质检只用于复核。同一学生的每次提交单独批改，编号末尾 v01 表示第 1 次。",
+          "tests": [
+            {
+              "args": [
+                [
+                  70,
+                  80
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                [
+                  59,
+                  60,
+                  85
+                ]
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                []
+              ],
+              "expected": 0
+            }
+          ],
+          "reference": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n",
+          "domain": [
+            {
+              "type": "int[]",
+              "min": 0,
+              "max": 100,
+              "minLen": 0,
+              "maxLen": 100
+            }
+          ]
+        },
+        "students": {
+          "Pbb3e18f9f2-v01": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s > 60:\n            n += 1\n    return n",
+          "Pbb3e18f9f2-v02": "def count_pass(scores):\n    n = 0\n    for s in scores:\n        if s >= 60:\n            n += 1\n    return n"
+        },
+        "source": "学生提交",
+        "created": "2026-12-30 11:29:16",
+        "auto": {
+          "Pbb3e18f9f2-v01": {
+            "passed": 3,
+            "total": 5,
+            "score": 60,
+            "note": "",
+            "hits": [
+              {
+                "tool": "output",
+                "source": "原测",
+                "args": [
+                  [
+                    59,
+                    60,
+                    85
+                  ]
+                ],
+                "want": "2",
+                "got": "1"
+              }
+            ]
+          },
+          "Pbb3e18f9f2-v02": {
+            "passed": 5,
+            "total": 5,
+            "score": 100,
+            "note": "",
+            "hits": []
+          }
+        },
+        "marks": {
+          "Pbb3e18f9f2-v02": {
+            "score": 95.5,
+            "comment": "边界已处理，再验证一个相邻输入。",
+            "at": "2026-12-30 11:29:16"
+          }
+        },
+        "published": {
+          "Pbb3e18f9f2-v02": {
+            "score": 95.5,
+            "comment": "边界已处理，再验证一个相邻输入。",
+            "at": "2026-12-30 11:29:16",
+            "version": 2
+          }
+        },
+        "versions": {
+          "Pbb3e18f9f2-v02": 2
+        },
+        "history": [
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v01",
+            "score": 60
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "收到学生原稿",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 100
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "保存批改",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "保存批改",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "发布",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5,
+            "version": 1
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "撤回",
+            "who": "Pbb3e18f9f2-v02",
+            "version": 1
+          },
+          {
+            "at": "2026-12-30 11:29:16",
+            "kind": "发布",
+            "who": "Pbb3e18f9f2-v02",
+            "score": 95.5,
+            "version": 2
+          }
+        ],
+        "report": null,
+        "run": 0
+      }
+    }
+  },
+  "T-CSV": {
+    "method": "POST",
+    "path": "/api/book/csv",
+    "url": "/api/book/csv",
+    "summary": "导出任教班匿名成绩并留痕",
+    "request": {
+      "book": "B71552ca163289469a8894f93",
+      "rev": 6
+    },
+    "status": 200,
+    "response": {
+      "csv": "匿名编号,原测初分,当前教师分,评语草稿,已发布分,已发布评语,发布时间,版次\r\nPbb3e18f9f2-v01,60,,,,,,\r\nPbb3e18f9f2-v02,100,95.5,边界已处理，再验证一个相邻输入。,95.5,边界已处理，再验证一个相邻输入。,2026-12-30 11:29:16,2\r\n"
+    }
+  },
+  "STU-INBOX": {
+    "method": "GET",
+    "path": "/api/v1/me/inbox",
+    "url": "/api/v1/me/inbox",
+    "summary": "我的教师反馈与当前成绩",
+    "request": null,
+    "status": 200,
+    "response": {
+      "enabled": true,
+      "items": [
+        {
+          "decision_id": "DS38180a2d2b15b4d173a4a09f-2",
+          "submission_id": "S38180a2d2b15b4d173a4a09f",
+          "suite_id": "T1",
+          "final_score": 95.5,
+          "created_at": "2026-12-30T11:29:16+08:00",
+          "course_id": "C1",
+          "assignment_id": "A17a04909e763a172308c7345",
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "attempt_no": 2,
+          "review_code": "Pbb3e18f9f2-v02",
+          "version": 2,
+          "comment": "边界已处理，再验证一个相邻输入。",
+          "read": false,
+          "effective": true
+        },
+        {
+          "decision_id": "H6b6da00abbe6aba46a4cfe17",
+          "submission_id": "S2f617234fde93d84fab09c57",
+          "suite_id": "T1",
+          "course_id": "C1",
+          "assignment_id": "A17a04909e763a172308c7345",
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "attempt_no": 1,
+          "review_code": "Pbb3e18f9f2-v01",
+          "question": "为什么边界处会少计？",
+          "comment": "试试输入只有一个及格分数的情况。",
+          "created_at": "2026-12-30T11:29:16+08:00",
+          "read": false
+        }
+      ],
+      "unread": 2
+    }
+  },
+  "STU-READ": {
+    "method": "POST",
+    "path": "/api/v1/me/inbox/{decision_id}/read",
+    "url": "/api/v1/me/inbox/DS38180a2d2b15b4d173a4a09f-2/read",
+    "summary": "标记这一版已读",
+    "request": {},
+    "status": 200,
+    "response": {
+      "decision_id": "DS38180a2d2b15b4d173a4a09f-2",
+      "read": true
+    }
+  },
+  "ADM-16": {
+    "method": "POST",
+    "path": "/api/admin/class-transfers",
+    "url": "/api/admin/class-transfers",
+    "summary": "ADM-16 校内同课同期调班，一次提交",
+    "request": {
+      "membership_id": "M4d0f8496e8825c9db7813443",
+      "to_class_id": "K2",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "previous": {
+        "membership_id": "M4d0f8496e8825c9db7813443",
+        "class_id": "K1",
+        "user_id": "U4d3aabd698e591b7cc6c4d8c",
+        "display_name": "小王",
+        "account": "202311012116",
+        "kind": "student",
+        "started_at": "2026-12-30T11:29:12+08:00",
+        "ended_at": "2026-12-30T11:29:16+08:00"
+      },
+      "current": {
+        "membership_id": "M81e9391d707d831813431a7d",
+        "class_id": "K2",
+        "user_id": "U4d3aabd698e591b7cc6c4d8c",
+        "display_name": "小王",
+        "account": "202311012116",
+        "kind": "student",
+        "started_at": "2026-12-30T11:29:16+08:00",
+        "ended_at": null
+      }
+    }
+  },
+  "STU-ARCHIVE": {
+    "method": "GET",
+    "path": "/api/v1/me/archive",
+    "url": "/api/v1/me/archive",
+    "summary": "本人在本校仍有效的成绩和已发布评价，含转班前",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "course_id": "C1",
+          "class_id": "K1",
+          "class_label": "Python 一班",
+          "assignment_id": "A17a04909e763a172308c7345",
+          "title": "条件与循环 · 统计及格人数",
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "code": "Q01",
+          "submission_id": "S38180a2d2b15b4d173a4a09f",
+          "decision_id": "DS38180a2d2b15b4d173a4a09f-2",
+          "suite_id": "T1",
+          "attempt_no": 2,
+          "version": 2,
+          "effective": true,
+          "score": 95.5,
+          "comment": "边界已处理，再验证一个相邻输入。",
+          "at": "2026-12-30T11:29:16+08:00"
+        }
+      ]
+    }
+  },
+  "T-SUPPLEMENT": {
+    "method": "POST",
+    "path": "/api/teacher/assignments/{aid}/supplement",
+    "url": "/api/teacher/assignments/Ad57968529963043bd6cc04e5/supplement",
+    "summary": "为新入班学生补派",
+    "request": {
+      "user_id": "U4d3aabd698e591b7cc6c4d8c",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "assignment_id": "Ad57968529963043bd6cc04e5",
+      "class_id": "K2",
+      "title": "条件与循环 · 统计及格人数",
+      "due_at": "2027-01-29T11:29:12+08:00",
+      "expected": 2,
+      "submitted": 0,
+      "submissions": 0
+    }
+  },
+  "ADM-19": {
+    "method": "POST",
+    "path": "/api/admin/students/{uid}/transfer-out",
+    "url": "/api/admin/students/U4d3aabd698e591b7cc6c4d8c/transfer-out",
+    "summary": "ADM-19 转出本校，结束在读并注销全部会话",
+    "request": {
+      "rev": 2,
+      "reason": "school_transfer",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "user_id": "U4d3aabd698e591b7cc6c4d8c",
+      "account": "202311012116",
+      "display_name": "小王",
+      "role": "student",
+      "status": "disabled",
+      "rev": 3,
+      "profile": {
+        "department": "计算机学院",
+        "major": "计算机科学",
+        "grade": "2023",
+        "administrative_class": "计科一班",
+        "student_no": "202311012116",
+        "enrollment_status": "transferred_out"
+      },
+      "password_set": true
+    }
+  },
+  "ADM-20": {
+    "method": "POST",
+    "path": "/api/admin/archive-lookups",
+    "url": "/api/admin/archive-lookups",
+    "summary": "ADM-20 主管查阅已转出学生仍有效的发布记录",
+    "request": {
+      "user_id": "U4d3aabd698e591b7cc6c4d8c",
+      "reason": "verified_request",
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "course_id": "C1",
+          "class_id": "K1",
+          "class_label": "Python 一班",
+          "assignment_id": "A17a04909e763a172308c7345",
+          "title": "条件与循环 · 统计及格人数",
+          "item_id": "I2cfdcdcbc3f2f452f3c8f7e2",
+          "code": "Q01",
+          "submission_id": "S38180a2d2b15b4d173a4a09f",
+          "decision_id": "DS38180a2d2b15b4d173a4a09f-2",
+          "suite_id": "T1",
+          "attempt_no": 2,
+          "version": 2,
+          "effective": true,
+          "score": 95.5,
+          "comment": "边界已处理，再验证一个相邻输入。",
+          "at": "2026-12-30T11:29:16+08:00"
+        }
+      ]
+    }
+  },
+  "ADM-21": {
+    "method": "GET",
+    "path": "/api/admin/model/status",
+    "url": "/api/admin/model/status",
+    "summary": "ADM-21 只读当前推理模式与最近状态",
+    "request": null,
+    "status": 200,
+    "response": {
+      "mode": "rules",
+      "configured": false,
+      "state": "not_configured",
+      "fallback": "rules"
+    }
+  },
+  "ADM-22": {
+    "method": "GET",
+    "path": "/api/admin/model/metrics",
+    "url": "/api/admin/model/metrics",
+    "summary": "ADM-22 本次启动请求与格式有效次数",
+    "request": null,
+    "status": 200,
+    "response": {
+      "attempts": 0,
+      "valid_responses": 0,
+      "window": "process"
+    }
+  },
+  "ADM-23": {
+    "method": "GET",
+    "path": "/api/admin/audit-logs",
+    "url": "/api/admin/audit-logs?page_size=5",
+    "summary": "ADM-23 按操作、人员、对象、结果筛选日志",
+    "request": null,
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "event_id": "Ed02c3c03f1f1272b1fe46c66",
+          "actor_id": "Udc8600550ca8f26358315aad",
+          "action": "archive.lookup",
+          "target_id": "U4d3aabd698e591b7cc6c4d8c",
+          "occurred_at": "2026-12-30T11:29:17+08:00",
+          "outcome": "ok",
+          "reason_code": "verified_request"
+        },
+        {
+          "event_id": "Ee73630d646a3bc0558ad07c3",
+          "actor_id": "Udc8600550ca8f26358315aad",
+          "action": "student.transfer_out",
+          "target_id": "U4d3aabd698e591b7cc6c4d8c",
+          "occurred_at": "2026-12-30T11:29:17+08:00",
+          "outcome": "ok",
+          "reason_code": null
+        },
+        {
+          "event_id": "Ebd4430b231ca26c2d2d79d48",
+          "actor_id": "Udc8600550ca8f26358315aad",
+          "action": "membership.end",
+          "target_id": "M81e9391d707d831813431a7d",
+          "occurred_at": "2026-12-30T11:29:17+08:00",
+          "outcome": "ok",
+          "reason_code": null
+        },
+        {
+          "event_id": "E10206712cfef74cf7aa3840e",
+          "actor_id": "Udd064308a6005871bed7accb",
+          "action": "assignment.supplement",
+          "target_id": "Ad57968529963043bd6cc04e5",
+          "occurred_at": "2026-12-30T11:29:17+08:00",
+          "outcome": "ok",
+          "reason_code": null
+        },
+        {
+          "event_id": "E9b5d391c15619aae35376934",
+          "actor_id": "Udd064308a6005871bed7accb",
+          "action": "auth.login",
+          "target_id": "session",
+          "occurred_at": "2026-12-30T11:29:17+08:00",
+          "outcome": "ok",
+          "reason_code": null
+        }
+      ],
+      "total": 48,
+      "page": 1,
+      "page_size": 5
+    }
+  },
+  "ADM-24": {
+    "method": "GET",
+    "path": "/api/admin/audit-logs/{eid}",
+    "url": "/api/admin/audit-logs/Ed02c3c03f1f1272b1fe46c66",
+    "summary": "ADM-24 查看脱敏操作记录",
+    "request": null,
+    "status": 200,
+    "response": {
+      "event_id": "Ed02c3c03f1f1272b1fe46c66",
+      "actor_id": "Udc8600550ca8f26358315aad",
+      "action": "archive.lookup",
+      "target_id": "U4d3aabd698e591b7cc6c4d8c",
+      "occurred_at": "2026-12-30T11:29:17+08:00",
+      "outcome": "ok",
+      "reason_code": "verified_request"
+    }
+  },
+  "AUTH-03": {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "url": "/api/auth/logout",
+    "summary": "AUTH-03 退出当前会话",
+    "request": {},
+    "status": 200,
+    "response": {
+      "ok": true
+    }
+  },
+  "AUTH-04": {
+    "method": "POST",
+    "path": "/api/auth/change-password",
+    "url": "/api/auth/change-password",
+    "summary": "AUTH-04 本人改密并结束所有旧会话",
+    "request": {
+      "old_password": "DEMO_INPUT_ONLY",
+      "new_password": "DEMO_INPUT_ONLY"
+    },
+    "status": 200,
+    "response": {
+      "ok": true
+    }
+  }
+}

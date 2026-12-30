@@ -5,6 +5,7 @@ import operator
 import re
 from dataclasses import dataclass
 
+from ..engine.policy import reserved_name
 from .catalog import Exercise
 from .errors import Fault
 
@@ -56,14 +57,21 @@ def integer(token: str) -> int:
     return int(token)
 
 
-def parse(item: Exercise, source: str) -> Template:
+def parse(item: Exercise, source: str, *, historical: bool = False) -> Template:
     if len(source) > 3000 or "\x00" in source:
         raise syntax("请使用不超过 3000 字的六行模板。")
     lines = []
+    indents: set[str] = set()
     for line in source.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
-        code = line.partition("#")[0].replace("\t", "    ").rstrip(" ")
+        raw = line.partition("#")[0].rstrip(" \t")
+        if raw:
+            indents.update(raw[: len(raw) - len(raw.lstrip(" \t"))])
+        code = raw.replace("\t", "    ")
         if code:
             lines.append(code)
+    # 历史记录按提交时的模板解释。新原稿避免编辑器与教师复验的缩进宽度不同。
+    if not historical and len(indents) > 1:
+        raise syntax("请统一使用每层四个空格或一个 Tab 缩进，不要混用。")
     signature = f"{item.function}({item.argument})"
     header = rf"def +{item.function} *\( *{item.argument} *\) *:"
     if not lines or not re.fullmatch(header, lines[0]):
@@ -81,6 +89,8 @@ def parse(item: Exercise, source: str) -> Template:
     if not loop or loop[2] != item.argument:
         raise syntax(f"循环语句需缩进 4 个空格，并遍历 {item.argument}。")
     total, variable = init[1], loop[1]
+    if not historical and any(reserved_name(x) for x in (total, variable)):
+        raise syntax("变量名与教师复验的保留名冲突，请改用 n、count 等普通变量名。")
     if len({total, variable, item.argument}) != 3 or any(
         keyword.iskeyword(x) or x == "__debug__" for x in (total, variable)
     ):
@@ -152,9 +162,11 @@ def probe_values(item: Exercise, program: Template) -> list[int]:
     return sorted(x for x in candidates if item.low <= x <= item.high)
 
 
-def grade(item: Exercise, suite: str, source: str) -> tuple[dict, dict]:
+def grade(
+    item: Exercise, suite: str, source: str, *, historical: bool = False
+) -> tuple[dict, dict]:
     """第一份数据给学生，第二份只进本机数据库，便于复核。"""
-    program = parse(item, source)
+    program = parse(item, source, historical=historical)
     rows = [observe(item, program, values) for values in item.cases(suite)]
     passed = sum(row["passed"] for row in rows)
     total = len(rows)

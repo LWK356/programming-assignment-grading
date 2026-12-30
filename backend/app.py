@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException
@@ -102,11 +102,14 @@ def create_app(
     app.state.student = Store(
         app.state.books.file if classroom else student_db, clock, classroom=bool(classroom)
     )
+    auth = []
     if classroom:
         prepare_room(app.state.books, app.state.student)
-        classroom.install(app)
-        app.include_router(followup(app.state.student), responses=ERRORS)
-    app.include_router(routes(app.state.books, service), responses=ERRORS)
+        auth.append(classroom.install(app))
+    teacher = APIRouter(dependencies=auth)
+    if classroom:
+        teacher.include_router(followup(app.state.student), responses=ERRORS)
+    teacher.include_router(routes(app.state.books, service), responses=ERRORS)
     if pages is not None:
         install_pages(app, pages)
     mount_preview(app, service.model, preview_dir or UI, classroom=bool(classroom))
@@ -154,7 +157,7 @@ def create_app(
     async def upstream_error(_request, exc):
         return error(502, str(exc))
 
-    @app.get(
+    @teacher.get(
         "/api/tasks",
         response_model=api.TasksResponse,
         responses=ERRORS,
@@ -164,7 +167,7 @@ def create_app(
         return {**catalog, "model": service.model.status()}
 
     # 普通 def 端点让框架在线程池执行阻塞工作，保持事件循环能及时答复忙提示。
-    @app.post(
+    @teacher.post(
         "/api/new/plan",
         response_model=api.PlanResponse,
         responses=ERRORS | MODEL_ERRORS,
@@ -173,7 +176,7 @@ def create_app(
     def plan(body: api.PlanRequest):
         return service.plan(body.task.model_dump(exclude_unset=True), body.mode)
 
-    @app.post(
+    @teacher.post(
         "/api/new/scan",
         response_model=api.ScanResponse,
         responses=ERRORS,
@@ -183,7 +186,7 @@ def create_app(
         # 保留教师显式设置的 null。例如 expected=null 是函数应返回 None。
         return service.scan(body.model_dump(exclude_unset=True))
 
-    @app.post(
+    @teacher.post(
         "/api/new/repair",
         response_model=api.Verified | api.Rejected,
         responses=ERRORS | MODEL_ERRORS,
@@ -192,4 +195,5 @@ def create_app(
     def repair(body: api.RepairRequest):
         return service.repair(body.token, body.id, body.mode, body.code)
 
+    app.include_router(teacher)
     return app

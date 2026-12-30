@@ -41,6 +41,9 @@ def grade(review, book, trusted):
     need(trusted is True, "请确认代码来源可信且处于隔离练习环境")
     if book.get("practice"):
         verify_scores(book)
+        # 清除报告时仍保留名单边界，兼容冻结字段出现之前的质检报告。
+        if book["report"] is not None:
+            book["practice"]["frozen"] = True
         book["run"] += 1
         count = len(book["students"])
     else:
@@ -64,6 +67,7 @@ def scan(review, book, batch, store):
     with review.staged_scan(batch) as report:
         if book.get("practice"):
             # 质检使用公开样例与自选补测，不能覆盖原始试算分和补测标记。
+            book["practice"]["frozen"] = True
             book["run"] += 1
         else:
             _auto(book, report["rows"], reviewing=True)

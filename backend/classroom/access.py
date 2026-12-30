@@ -3,12 +3,14 @@
 import secrets
 from pathlib import Path
 
-from fastapi import FastAPI, Response
+from fastapi import Depends, FastAPI, Response
+from fastapi.security import APIKeyCookie
 from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, RedirectResponse
 
-from ..schemas import Record
+from ..schemas import Error, Record
+from .cookies import cookie_name
 
 HERE = Path(__file__).resolve().parent
 LOGIN = "/api/teacher/login"
@@ -17,6 +19,10 @@ COOKIE = "edu_room_teacher"
 
 class Credentials(Record):
     code: str = Field(min_length=1, max_length=80)
+
+
+class LoginResult(Record):
+    ok: bool
 
 
 def denied():
@@ -29,6 +35,7 @@ class Classroom:
     def __init__(self):
         self.code = secrets.token_hex(6)
         self._token = secrets.token_urlsafe(32)
+        self.scope = ""
 
     def gate(self, scope):
         request = Request(scope)
@@ -44,9 +51,8 @@ class Classroom:
             return denied()
         if path in ("/teacher/login", "/teacher/login.js", LOGIN):
             return None
-        if not secrets.compare_digest(
-            request.cookies.get(COOKIE, "").encode(), self._token.encode()
-        ):
+        name = cookie_name(request.cookies, COOKIE, self.scope)
+        if not secrets.compare_digest(request.cookies.get(name, "").encode(), self._token.encode()):
             if path in ("/", "/teacher", "/teacher/new"):
                 return RedirectResponse("/teacher/login", status_code=303)
             return denied()
@@ -55,6 +61,8 @@ class Classroom:
         return None
 
     def install(self, app: FastAPI):
+        self.scope = app.state.student.room_scope
+
         @app.get("/teacher/login", include_in_schema=False)
         def landing():
             return FileResponse(HERE / "login.html", media_type="text/html")
@@ -71,9 +79,29 @@ class Classroom:
         def student_script():
             return FileResponse(HERE / "followup.js", media_type="text/javascript")
 
-        @app.post(LOGIN, include_in_schema=False)
-        def unlock(body: Credentials, response: Response):
+        @app.post(
+            LOGIN,
+            summary="在 localhost 使用本次启动口令解锁教师工作台",
+            response_model=LoginResult,
+            responses={
+                400: {"model": Error},
+                403: {"model": Error, "description": "口令错误或未使用教师站点"},
+                "4XX": {"model": Error},
+            },
+        )
+        def unlock(body: Credentials, request: Request, response: Response):
             if not secrets.compare_digest(body.code.strip().encode(), self.code.encode()):
                 return denied()
-            response.set_cookie(COOKIE, self._token, httponly=True, samesite="strict", path="/")
+            name = cookie_name(request.cookies, COOKIE, self.scope, self._token)
+            response.set_cookie(name, self._token, httponly=True, samesite="strict", path="/")
             return {"ok": True}
+
+        # gate 在处理请求体之前执行鉴权。此依赖将同一约束展示给接口使用者。
+        return Depends(
+            APIKeyCookie(
+                name=COOKIE,
+                scheme_name="TeacherCookie",
+                auto_error=False,
+                description="仅 localhost。先 POST /api/teacher/login，保留服务签发的 Cookie，多课堂时名称可带后缀。",
+            )
+        )

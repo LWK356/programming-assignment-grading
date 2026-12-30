@@ -164,3 +164,19 @@ ASSIGNMENT_OF = {
     for member in members
     for key in (member, VARIANTS[member])
 }
+
+
+@dataclass(frozen=True)
+class Library:
+    """一次请求能用的作业与题目。旧练习使用默认题库，账号模式按名册构建。"""
+
+    items: dict[str, Exercise]
+    assignments: dict[str, tuple[str, ...]]
+    titles: dict[str, str]
+    variants: dict[str, str]
+    assignment_of: dict[str, str]
+    # 班级布置编号 -> (课程编号、展示名、匿名批改编号)
+    scopes: dict[str, tuple[str, str, str]]
+
+
+DEFAULT = Library(ITEMS, ASSIGNMENTS, TITLES, VARIANTS, ASSIGNMENT_OF, {})

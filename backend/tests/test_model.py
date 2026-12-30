@@ -342,6 +342,7 @@ def test_gradebook_suggestion_and_status_use_one_submission(local_stub, batch):
     for bad in [{"feedback": "  "}, {"feedback": True}, {"score": 100, "feedback": "不能自动发布"}]:
         stub.respond = lambda req, bad=bad: content(bad)
         assert api.post("/api/book/suggest", json=request).status_code == 502
+        assert not api.get(status).json()["model"]["ok"]
     assert api.post("/api/book/suggest", json=dict(request, mode="rule")).status_code == 200
     assert api.post("/api/book/get", json={"book": key}).json() == scan["book"]
     report = api.get(status).json()["model"]

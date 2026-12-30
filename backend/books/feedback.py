@@ -27,11 +27,16 @@ def suggest(review, book, sid, mode):
     if mode == "rule":
         return {"mode": "rule", "text": local_feedback(task, auto, hits)}
     need(review.model.name, "模型未配置，可使用本地模板")
+    source = book["students"][sid]
+    if book.get("practice"):
+        # 仅六行模板不含字符串字面量。传递教师选定的原稿逻辑，不附带个人注释。
+        lines = source.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        source = "\n".join(line.partition("#")[0].rstrip() for line in lines)
     data = {
         "prompt": task["prompt"],
         "rubric": task.get("rubric", ""),
         "function": task["function"],
-        "code": book["students"][sid],
+        "code": source,
         "passed": auto["passed"],
         "total": auto["total"],
         "visible_evidence": hits,

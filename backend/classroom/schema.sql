@@ -1,4 +1,11 @@
 -- 只有显式开启联调课堂才建这些表。既有的 teacher.sqlite3 和 student.sqlite3 保持独立。
+-- 浏览器按主机共享 Cookie。用库内稳定标记区分同一浏览器打开的其他课堂。
+CREATE TABLE IF NOT EXISTS room_identity (
+    id INTEGER PRIMARY KEY CHECK(id = 1),
+    scope TEXT NOT NULL
+);
+INSERT OR IGNORE INTO room_identity VALUES(1, lower(hex(randomblob(12))));
+
 CREATE TABLE IF NOT EXISTS room_members (
     member_no INTEGER PRIMARY KEY,
     course_id TEXT NOT NULL,

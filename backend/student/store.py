@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 
-from .catalog import ASSIGNMENTS, ITEMS
+from .catalog import ASSIGNMENTS, DEFAULT, ITEMS, Library
 from .errors import Fault
 
 ZONE = timezone(timedelta(hours=8))
@@ -57,6 +57,7 @@ class Work:
     owner: str
     now: str
     classroom: bool = False
+    library: Library = DEFAULT
 
     def once(self, key: str, action: str, fields: dict, operation: Callable[[], dict]) -> dict:
         """同一次按钮动作即使网络断开也只写一次。先查回执再看时限或版本。"""
@@ -89,6 +90,7 @@ class Store:
         self.clock = clock
         self.classroom = classroom
         self.cookie_name = "edu_room_session" if classroom else "edu_session"
+        self.room_scope = ""
         self.ready = False
         self._lock = Lock()
 

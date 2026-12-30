@@ -1,4 +1,6 @@
-# EduGrade 教师成绩册与学生练习 · Team83 赛前联调
+# EduGrade 三端账号、教师成绩册与学生练习 · Team83 赛前联调
+
+**12 月 30 日新增独立账号版。** Windows 在仓库根目录执行 `.\backend\run.cmd campus-check` 自检，再执行 `.\backend\run.cmd campus`。也可用准备好开发依赖的 Python 3.12 执行 `python -m backend.campus`。首次由本人设置 admin01 的演示密码。使用本机回环地址和单独的 SQLite 库，严禁录入真实师生资料。请先读[三端联调手册](docs/三端统一登录与管理员联调.md)和[数据库设计](docs/账号与教学班数据库设计.md)。账号版提供有限的师生联调视图和管理页，下面的旧课堂与原独立入口仍保持各自的身份和数据模式。
 
 **12 月 28 日新增师生联调模式**。Windows 在仓库顶层执行 `.\backend\run.cmd classroom-check` 可离线自检，执行 `.\backend\run.cmd classroom` 可启动。想看完整界面，请使用附带学生构建文件和 Team83 教师资源的演示包。学生用 127.0.0.1，教师用 localhost 和本次启动口令。详见 [师生联调、接口与学习笔记](docs/师生联调与学习.md)。
 

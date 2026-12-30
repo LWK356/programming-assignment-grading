@@ -171,6 +171,7 @@ class Catalogue(Record):
 class Practice(Record):
     item_id: str
     suite_id: str
+    frozen: bool = False
 
 
 class Book(Created):

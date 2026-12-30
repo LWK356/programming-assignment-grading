@@ -100,7 +100,14 @@ async def bounded_body(
 
 
 class LocalBoundary:
-    def __init__(self, app: ASGIApp, cloud: bool = False, classroom: Classroom | None = None):
+    def __init__(
+        self,
+        app: ASGIApp,
+        cloud: bool = False,
+        classroom: Classroom | None = None,
+        campus: bool = False,
+    ):
+        self.campus = campus
         self.classroom = classroom
         self.app = app
         self.cloud = cloud
@@ -111,9 +118,11 @@ class LocalBoundary:
         start, status = monotonic(), 0
         headers = Headers(scope=scope)
         path = scope["path"]
-        student = path.startswith("/api/v1/")
+        student = path.startswith("/api/v1/") or self.campus
         request_id = token_hex(12) if student else "-"
         route = "student" if student else path if path in PUBLIC else "unknown"
+        if self.campus:
+            route = "campus"
 
         def reject(code, name, detail):
             if student:
@@ -148,7 +157,9 @@ class LocalBoundary:
                 rejected = self.classroom.gate(scope)
                 if rejected is not None:
                     return await rejected(scope, receive, send_response)
-            if scope["method"] != "POST" or (path not in WRITES and not student):
+            if scope["method"] not in ({"POST", "PATCH"} if self.campus else {"POST"}) or (
+                path not in WRITES and not student
+            ):
                 return await self.app(scope, receive, send_response)
             try:
                 body = await bounded_body(headers, receive, student=student, cloud=self.cloud)
