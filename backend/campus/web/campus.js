@@ -1,8 +1,8 @@
-import {root,h,state,api,row,small,icon,button,close,field,input,editor,roles,nameplate,checks} from './ui.js'
+import {root,h,state,api,small,icon,button,close,field,input,editor,roles,nameplate,checks} from './ui.js'
 import {admin} from './admin.js'
 import {student,teacher} from './classroom.js'
 
-const brand=()=>h('div','brand',h('i','brandIcon',icon('brand')),'EduGrade')
+const brand=()=>h('div','brand',h('i','brandIcon',icon('book')),'EduGrade')
 const menus={
   admin:[['users','用户管理'],['class','教学班级'],['roles','角色权限'],['model','模型服务'],['logs','操作日志']],
   student:[['book','我的作业'],['logs','成绩与反馈']],
@@ -15,7 +15,7 @@ if(channel)channel.onmessage=()=>{
 }
 function resetPage(){
   state.filters={};state.audit={};state.classID='';state.bookID='';state.studentTask='';state.itemID=''
-  state.unsaved=new Map()
+  state.unsaved=new Map();state.selection='';state.reportSession=null;state.sources=new Map()
   document.getElementById('toast').hidden=true
 }
 function login(message=''){
@@ -40,7 +40,7 @@ function login(message=''){
   root.replaceChildren(h('main','loginWrap',h('section','cover',brand(),
     h('div','intro',h('h1','','每一次练习，',h('br'),'都有迹可循。'),
     h('p','','从代码提交、教师复核到学习反馈，',h('br'),'让每一份作业都有清楚的记录。')),art,
-    h('div','coverFoot',checks('本机联调'),h('span','','校园版  /  0.4'))),h('div','loginRight',form)))
+    h('div','coverFoot',checks('本机联调'),h('span','','校园版  /  0.5'))),h('div','loginRight',form)))
   form.addEventListener('submit',async e=>{
     e.preventDefault()
     if(submit.disabled)return
@@ -76,14 +76,17 @@ function home(me){
   close()
   state.epoch++;state.me=me
   resetPage()
-  const nav=h('nav',''),path=h('b')
+  const nav=h('nav','')
   const items=menus[me.role]
   viewBox=h('main','work')
   const switchTo=id=>{
     state.page=id
-    path.textContent=items.find(m=>m[0]===id)[1]
-    document.title=path.textContent+' · EduGrade'
-    for(const b of nav.children)b.classList.toggle('active',b.dataset.page===id)
+    document.title=items.find(m=>m[0]===id)[1]+' · EduGrade'
+    for(const b of nav.children){
+      b.classList.toggle('active',b.dataset.page===id)
+      if(b.dataset.page===id)b.setAttribute('aria-current','page')
+      else b.removeAttribute('aria-current')
+    }
     reload()
   }
   for(const [id,label] of items){
@@ -92,12 +95,13 @@ function home(me){
   }
   const desk={admin:'教务管理',teacher:'教师工作台',student:'学生工作台'}[me.role]
   const avatar=nameplate(me.display_name,roles[me.role]+' · '+me.account,me.role)
-  const rail=h('aside','rail',brand(),h('span','eyebrow navLabel',desk),nav,
-    h('div','railBottom',avatar,button('修改密码',changePassword,'navBtn','key'),button('退出登录',logout,'navBtn','exit')))
+  nav.setAttribute('aria-label',desk)
   const refresh=button('',()=>reload(),'icon','refresh')
   refresh.setAttribute('aria-label','刷新当前页')
-  const top=h('header','bar',row(small(desk),icon('right'),path),row(checks('本机联调'),h('b','phoneMe',me.display_name),refresh))
-  root.replaceChildren(h('div','layout',rail,h('div','content',top,viewBox)))
+  refresh.title='刷新当前页'
+  const rail=h('header','rail',brand(),nav,
+    h('div','railBottom',avatar,refresh,button('修改密码',changePassword,'navBtn','key'),button('退出登录',logout,'navBtn','exit')))
+  root.replaceChildren(h('div','layout',rail,viewBox))
   state.reload=reload
   switchTo(items[0][0])
 }
@@ -106,6 +110,7 @@ async function reload(){
   const before=viewBox
   if(!state.me)return
   before.setAttribute('aria-busy','true')
+  before.inert=true
   if(!before.children.length)before.append(h('div','boot','正在读取…'))
   try{
     const node=await ({admin,teacher,student}[state.me.role])(state.page)
@@ -115,7 +120,7 @@ async function reload(){
     if(turn!==state.view||err.stale)return
     before.replaceChildren(h('div','card empty',h('p','',err.message),
       button('重新加载',()=>reload(),'','refresh')))
-  }finally{if(turn===state.view)before.removeAttribute('aria-busy')}
+  }finally{if(turn===state.view){before.removeAttribute('aria-busy');before.inert=false}}
 }
 async function validate(){
   if(!state.me||document.hidden)return

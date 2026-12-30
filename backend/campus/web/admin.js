@@ -163,7 +163,7 @@ function addMember(k,items){
   kind.onchange=()=>search().catch(fail)
   q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search().catch(fail)}}
   editor('添加成员 · '+k.label,[field('成员类型',kind),row(q,button('查找',search,'','search')),field('选择用户',choice),
-    tip('一次显示前 100 个匹配账号。后入班的学生需要教师补派旧作业。')],()=>{
+    tip('添加成员会保留原班关系。需要调班时请从原班选择“调班”。新入班学生的旧作业由教师补派。一次显示前 100 个匹配账号。')],()=>{
     if(!choice.value)throw new Error('请选择一位未加入此班的用户。')
     return api('admin/classes/'+k.class_id+'/members',{user_id:choice.value,kind:kind.value})
   },'添加成员')
@@ -242,6 +242,7 @@ const labels={
   'student.transfer_out':'转出本校','student.renumber':'变更学号','archive.lookup':'查阅档案','assignment.issue':'开放作业',
   'assignment.supplement':'补派作业','book.publish':'发布成绩','book.release':'批量发布','book.withdraw':'撤回成绩',
   'book.csv':'导出成绩','book.save':'保存评语草稿','teacher.reply':'教师回复','teacher.confirmed':'确认自述',
+  'book.grade':'核对原测','book.plan':'分析题目','book.scan':'课堂质检','book.repair':'复验试改','book.suggest':'评语建议',
   'teacher.revoked':'撤销自述确认','campus.initialize':'初始化联调库'
 }
 async function logs(){

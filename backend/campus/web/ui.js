@@ -145,7 +145,7 @@ export async function api(path,body,method,extra={}){
   if(epoch!==state.epoch)throw Object.assign(new Error(),{stale:true})
   if(!res.ok){
     if(state.me&&(res.status===401||data.code==='CSRF_INVALID'))state.exit('登录已变化，请重新进入。')
-    throw Object.assign(new Error(data.message||'请求失败，请刷新。'),{status:res.status,code:data.code})
+    throw Object.assign(new Error(data.message||data.error||'请求失败，请刷新。'),{status:res.status,code:data.code})
   }
   return data
 }
