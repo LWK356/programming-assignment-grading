@@ -3,7 +3,7 @@
   "info": {
     "title": "EduGrade · 统一登录与教学班",
     "description": "赛前本机虚构数据。所有业务请求使用同站 Cookie 和 X-CSRF-Token。",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -636,6 +636,23 @@
                 }
               ],
               "title": "Class Id"
+            }
+          },
+          {
+            "name": "available_for",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Available For"
             }
           },
           {
@@ -2645,7 +2662,7 @@
         "tags": [
           "管理员"
         ],
-        "summary": "ADM-14 给学生分班或分配教师",
+        "summary": "ADM-14 学生同课同期限一个教学班，教师可跨班任教",
         "operationId": "add_member_api_admin_classes__kid__members_post",
         "parameters": [
           {
@@ -8700,7 +8717,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Inbox"
+                  "$ref": "#/components/schemas/CampusInbox"
                 }
               }
             }
@@ -8813,7 +8830,7 @@
         "tags": [
           "学生练习"
         ],
-        "summary": "标记这一版已读",
+        "summary": "标记这条消息已读",
         "operationId": "read_feedback_api_v1_me_inbox__decision_id__read_post",
         "security": [
           {
@@ -9353,7 +9370,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudentSubmission"
+                  "$ref": "#/components/schemas/CampusSubmission"
                 }
               }
             }
@@ -9529,7 +9546,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SubmissionPage"
+                  "$ref": "#/components/schemas/CampusPage"
                 }
               }
             }
@@ -9642,7 +9659,7 @@
         "tags": [
           "学生练习"
         ],
-        "summary": "10 回看指定版本",
+        "summary": "10 回看本人的代码和试算结果",
         "operationId": "detail_api_v1_submissions__submission_id__get",
         "security": [
           {
@@ -9678,7 +9695,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudentSubmission"
+                  "$ref": "#/components/schemas/CampusSubmission"
                 }
               }
             }
@@ -10982,89 +10999,11 @@
         "type": "object",
         "title": "Academics"
       },
-      "AnswerMessage": {
-        "properties": {
-          "decision_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Decision Id"
-          },
-          "submission_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Submission Id"
-          },
-          "suite_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Suite Id"
-          },
-          "course_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Course Id"
-          },
-          "assignment_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Assignment Id"
-          },
-          "item_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Item Id"
-          },
-          "attempt_no": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Attempt No"
-          },
-          "review_code": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Review Code"
-          },
-          "question": {
-            "type": "string",
-            "title": "Question"
-          },
-          "comment": {
-            "type": "string",
-            "title": "Comment"
-          },
-          "created_at": {
-            "type": "string",
-            "title": "Created At"
-          },
-          "read": {
-            "type": "boolean",
-            "title": "Read"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "decision_id",
-          "submission_id",
-          "suite_id",
-          "course_id",
-          "assignment_id",
-          "item_id",
-          "attempt_no",
-          "review_code",
-          "question",
-          "comment",
-          "created_at",
-          "read"
-        ],
-        "title": "AnswerMessage"
-      },
       "Archive": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/backend__campus__contracts__Published"
+              "$ref": "#/components/schemas/Published"
             },
             "type": "array",
             "title": "Items"
@@ -11404,6 +11343,201 @@
           "hits"
         ],
         "title": "Auto"
+      },
+      "CampusInbox": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/GradeMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/ReplyMessage"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "items",
+          "unread"
+        ],
+        "title": "CampusInbox"
+      },
+      "CampusPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CodeSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,80}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "effective_grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentGrade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest_action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "publish"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "effective_grade",
+          "latest_action"
+        ],
+        "title": "CampusPage"
+      },
+      "CampusSubmission": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Submission Id"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Item Id"
+          },
+          "suite_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Suite Id"
+          },
+          "submitted_at": {
+            "type": "string",
+            "title": "Submitted At"
+          },
+          "passed_count": {
+            "type": "integer",
+            "title": "Passed Count"
+          },
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
+          },
+          "provisional_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Provisional Score"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "needs_fix",
+              "review_required"
+            ],
+            "title": "Status"
+          },
+          "probe_status": {
+            "type": "string",
+            "enum": [
+              "not_run",
+              "conflict",
+              "clear"
+            ],
+            "title": "Probe Status"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "public_results": {
+            "items": {
+              "$ref": "#/components/schemas/PublicResult"
+            },
+            "type": "array",
+            "title": "Public Results"
+          },
+          "round_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,80}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round Id"
+          },
+          "effective_grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentGrade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "submission_id",
+          "item_id",
+          "suite_id",
+          "submitted_at",
+          "passed_count",
+          "total_count",
+          "provisional_score",
+          "status",
+          "probe_status",
+          "source",
+          "public_results",
+          "effective_grade"
+        ],
+        "title": "CampusSubmission"
       },
       "Catalogue": {
         "properties": {
@@ -11775,6 +11909,75 @@
         ],
         "title": "ClassInfo"
       },
+      "CodeSummary": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Submission Id"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Item Id"
+          },
+          "suite_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Suite Id"
+          },
+          "submitted_at": {
+            "type": "string",
+            "title": "Submitted At"
+          },
+          "passed_count": {
+            "type": "integer",
+            "title": "Passed Count"
+          },
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
+          },
+          "provisional_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Provisional Score"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "needs_fix",
+              "review_required"
+            ],
+            "title": "Status"
+          },
+          "probe_status": {
+            "type": "string",
+            "enum": [
+              "not_run",
+              "conflict",
+              "clear"
+            ],
+            "title": "Probe Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "submission_id",
+          "item_id",
+          "suite_id",
+          "submitted_at",
+          "passed_count",
+          "total_count",
+          "provisional_score",
+          "status",
+          "probe_status"
+        ],
+        "title": "CodeSummary"
+      },
       "Confirm": {
         "properties": {
           "confirm": {
@@ -11877,6 +12080,34 @@
           "items"
         ],
         "title": "Created"
+      },
+      "CurrentGrade": {
+        "properties": {
+          "final_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Final Score",
+            "ge": 0,
+            "le": 100
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "final_score",
+          "created_at"
+        ],
+        "title": "CurrentGrade"
       },
       "CustomRun": {
         "properties": {
@@ -11988,6 +12219,34 @@
           "rev"
         ],
         "title": "EditClass"
+      },
+      "EffectiveGrade": {
+        "properties": {
+          "attempt_no": {
+            "type": "integer",
+            "title": "Attempt No"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Score",
+            "ge": 0,
+            "le": 100
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attempt_no",
+          "score"
+        ],
+        "title": "EffectiveGrade"
       },
       "ErrorBody": {
         "properties": {
@@ -12378,6 +12637,74 @@
         ],
         "title": "Grade"
       },
+      "GradeMessage": {
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Decision Id"
+          },
+          "course_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Course Id"
+          },
+          "assignment_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Assignment Id"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Item Id"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          },
+          "final_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Final Score",
+            "ge": 0,
+            "le": 100
+          },
+          "effective": {
+            "type": "boolean",
+            "const": true,
+            "title": "Effective"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision_id",
+          "course_id",
+          "assignment_id",
+          "item_id",
+          "comment",
+          "created_at",
+          "read",
+          "final_score",
+          "effective"
+        ],
+        "title": "GradeMessage"
+      },
       "Group": {
         "properties": {
           "course_id": {
@@ -12668,139 +12995,6 @@
           "items"
         ],
         "title": "Import"
-      },
-      "Inbox": {
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled"
-          },
-          "items": {
-            "items": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/InboxItem"
-                },
-                {
-                  "$ref": "#/components/schemas/AnswerMessage"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "unread": {
-            "type": "integer",
-            "title": "Unread"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "enabled",
-          "items",
-          "unread"
-        ],
-        "title": "Inbox"
-      },
-      "InboxItem": {
-        "properties": {
-          "decision_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Decision Id"
-          },
-          "submission_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Submission Id"
-          },
-          "suite_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Suite Id"
-          },
-          "final_score": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "title": "Final Score",
-            "ge": 0,
-            "le": 100
-          },
-          "created_at": {
-            "type": "string",
-            "title": "Created At"
-          },
-          "course_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Course Id"
-          },
-          "assignment_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Assignment Id"
-          },
-          "item_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Item Id"
-          },
-          "attempt_no": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Attempt No"
-          },
-          "review_code": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Review Code"
-          },
-          "version": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "comment": {
-            "type": "string",
-            "title": "Comment"
-          },
-          "read": {
-            "type": "boolean",
-            "title": "Read"
-          },
-          "effective": {
-            "type": "boolean",
-            "title": "Effective"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "decision_id",
-          "submission_id",
-          "suite_id",
-          "final_score",
-          "created_at",
-          "course_id",
-          "assignment_id",
-          "item_id",
-          "attempt_no",
-          "review_code",
-          "version",
-          "comment",
-          "read",
-          "effective"
-        ],
-        "title": "InboxItem"
       },
       "Issue": {
         "properties": {
@@ -13449,12 +13643,22 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "conflicting_student_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            },
+            "type": "array",
+            "title": "Conflicting Student Ids",
+            "description": "仅管理员可见，旧库中同课同期重复在读的学生，需逐一核对"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "conflicting_student_ids"
         ],
         "title": "Members"
       },
@@ -14372,97 +14576,6 @@
         ],
         "title": "PublicCase"
       },
-      "PublicDecision": {
-        "properties": {
-          "version": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2147483647.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Version"
-          },
-          "decision_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Decision Id"
-          },
-          "submission_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Submission Id"
-          },
-          "suite_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Suite Id"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "publish",
-              "return"
-            ],
-            "title": "Action"
-          },
-          "final_score": {
-            "anyOf": [
-              {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ],
-                "ge": 0,
-                "le": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Final Score"
-          },
-          "comment": {
-            "type": "string",
-            "title": "Comment"
-          },
-          "line": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Line"
-          },
-          "created_at": {
-            "type": "string",
-            "title": "Created At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "decision_id",
-          "submission_id",
-          "suite_id",
-          "action",
-          "final_score",
-          "comment",
-          "created_at"
-        ],
-        "title": "PublicDecision"
-      },
       "PublicResult": {
         "properties": {
           "input": {
@@ -14618,6 +14731,82 @@
           "comment"
         ],
         "title": "Publish"
+      },
+      "Published": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Course Id"
+          },
+          "class_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Class Id"
+          },
+          "class_label": {
+            "type": "string",
+            "title": "Class Label"
+          },
+          "assignment_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Assignment Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Item Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "effective": {
+            "type": "boolean",
+            "const": true,
+            "title": "Effective"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Score"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "course_id",
+          "class_id",
+          "class_label",
+          "assignment_id",
+          "title",
+          "item_id",
+          "code",
+          "effective",
+          "score",
+          "comment",
+          "at"
+        ],
+        "title": "Published"
       },
       "QuestionRequest": {
         "properties": {
@@ -14986,6 +15175,59 @@
           "text"
         ],
         "title": "Reply"
+      },
+      "ReplyMessage": {
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Decision Id"
+          },
+          "course_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Course Id"
+          },
+          "assignment_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Assignment Id"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Item Id"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision_id",
+          "course_id",
+          "assignment_id",
+          "item_id",
+          "comment",
+          "created_at",
+          "read",
+          "question"
+        ],
+        "title": "ReplyMessage"
       },
       "Reset": {
         "properties": {
@@ -15728,197 +15970,6 @@
         ],
         "title": "StudentEdit"
       },
-      "StudentSubmission": {
-        "properties": {
-          "submission_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Submission Id"
-          },
-          "item_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Item Id"
-          },
-          "attempt_no": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Attempt No"
-          },
-          "suite_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Suite Id"
-          },
-          "submitted_at": {
-            "type": "string",
-            "title": "Submitted At"
-          },
-          "passed_count": {
-            "type": "integer",
-            "title": "Passed Count"
-          },
-          "total_count": {
-            "type": "integer",
-            "title": "Total Count"
-          },
-          "provisional_score": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Provisional Score"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "passed",
-              "needs_fix",
-              "review_required"
-            ],
-            "title": "Status"
-          },
-          "probe_status": {
-            "type": "string",
-            "enum": [
-              "not_run",
-              "conflict",
-              "clear"
-            ],
-            "title": "Probe Status"
-          },
-          "review_code": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,80}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Code"
-          },
-          "source": {
-            "type": "string",
-            "maxLength": 3000,
-            "minLength": 1,
-            "title": "Source"
-          },
-          "public_results": {
-            "items": {
-              "$ref": "#/components/schemas/PublicResult"
-            },
-            "type": "array",
-            "title": "Public Results"
-          },
-          "decisions": {
-            "items": {
-              "$ref": "#/components/schemas/PublicDecision"
-            },
-            "type": "array",
-            "title": "Decisions"
-          },
-          "effective_grade": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/backend__student__schemas__Published"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "round_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,80}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Round Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "submission_id",
-          "item_id",
-          "attempt_no",
-          "suite_id",
-          "submitted_at",
-          "passed_count",
-          "total_count",
-          "provisional_score",
-          "status",
-          "probe_status",
-          "source",
-          "public_results",
-          "decisions",
-          "effective_grade"
-        ],
-        "title": "StudentSubmission"
-      },
-      "SubmissionPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/SubmissionSummary"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,80}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          },
-          "effective_grade": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/backend__student__schemas__Published"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "latest_action": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "publish",
-                  "return"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latest Action"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "items",
-          "next_cursor",
-          "effective_grade",
-          "latest_action"
-        ],
-        "title": "SubmissionPage"
-      },
       "SubmissionReview": {
         "properties": {
           "submission_id": {
@@ -15934,6 +15985,17 @@
           "attempt_no": {
             "type": "integer",
             "title": "Attempt No"
+          },
+          "current_grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EffectiveGrade"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "同一学生同一题当前生效的稿次和成绩，跨组、跨测试版本；未发布时为空"
           },
           "submitted_at": {
             "type": "string",
@@ -15980,6 +16042,7 @@
           "submission_id",
           "review_code",
           "attempt_no",
+          "current_grade",
           "submitted_at",
           "suite_id",
           "status",
@@ -15988,82 +16051,6 @@
         ],
         "title": "SubmissionReview",
         "description": "只供任课教师复核。只读取补测差异，绝不加载整组隐藏用例。"
-      },
-      "SubmissionSummary": {
-        "properties": {
-          "submission_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Submission Id"
-          },
-          "item_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Item Id"
-          },
-          "attempt_no": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Attempt No"
-          },
-          "suite_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Suite Id"
-          },
-          "submitted_at": {
-            "type": "string",
-            "title": "Submitted At"
-          },
-          "passed_count": {
-            "type": "integer",
-            "title": "Passed Count"
-          },
-          "total_count": {
-            "type": "integer",
-            "title": "Total Count"
-          },
-          "provisional_score": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Provisional Score"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "passed",
-              "needs_fix",
-              "review_required"
-            ],
-            "title": "Status"
-          },
-          "probe_status": {
-            "type": "string",
-            "enum": [
-              "not_run",
-              "conflict",
-              "clear"
-            ],
-            "title": "Probe Status"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "submission_id",
-          "item_id",
-          "attempt_no",
-          "suite_id",
-          "submitted_at",
-          "passed_count",
-          "total_count",
-          "provisional_score",
-          "status",
-          "probe_status"
-        ],
-        "title": "SubmissionSummary"
       },
       "Submit": {
         "properties": {
@@ -17057,109 +17044,6 @@
         ],
         "title": "ModelStatus"
       },
-      "backend__campus__contracts__Published": {
-        "properties": {
-          "course_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Course Id"
-          },
-          "class_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Class Id"
-          },
-          "class_label": {
-            "type": "string",
-            "title": "Class Label"
-          },
-          "assignment_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Assignment Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "item_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Item Id"
-          },
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "submission_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Submission Id"
-          },
-          "decision_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Decision Id"
-          },
-          "suite_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Suite Id"
-          },
-          "attempt_no": {
-            "type": "integer",
-            "title": "Attempt No"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "effective": {
-            "type": "boolean",
-            "title": "Effective"
-          },
-          "score": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "title": "Score"
-          },
-          "comment": {
-            "type": "string",
-            "title": "Comment"
-          },
-          "at": {
-            "type": "string",
-            "title": "At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "course_id",
-          "class_id",
-          "class_label",
-          "assignment_id",
-          "title",
-          "item_id",
-          "code",
-          "submission_id",
-          "decision_id",
-          "suite_id",
-          "attempt_no",
-          "version",
-          "effective",
-          "score",
-          "comment",
-          "at"
-        ],
-        "title": "Published"
-      },
       "backend__schemas__Example": {
         "properties": {
           "args": {
@@ -17301,52 +17185,6 @@
           "input"
         ],
         "title": "Example"
-      },
-      "backend__student__schemas__Published": {
-        "properties": {
-          "decision_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Decision Id"
-          },
-          "submission_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Submission Id"
-          },
-          "suite_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,80}$",
-            "title": "Suite Id"
-          },
-          "final_score": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "title": "Final Score",
-            "ge": 0,
-            "le": 100
-          },
-          "created_at": {
-            "type": "string",
-            "title": "Created At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "decision_id",
-          "submission_id",
-          "suite_id",
-          "final_score",
-          "created_at"
-        ],
-        "title": "Published"
       },
       "backend__student__schemas__Question": {
         "properties": {

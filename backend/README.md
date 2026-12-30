@@ -1,6 +1,8 @@
 # EduGrade 三端账号、教师成绩册与学生练习 · Team83 赛前联调
 
-**三端账号联调请从这里开始。** 本次赛前集成分支为 `feat/backend-integration-83`。推荐先验统一登录版 0.5，最终演示入口由团队确认。Windows 在仓库根目录执行 `.\backend\run.cmd campus-check` 自检，再执行 `.\backend\run.cmd campus`。只有源码时先按[准备环境](#只有源码时准备环境)建立虚拟环境。Python 3.12 环境也可以直接运行 `python -m backend.campus`。默认地址 `http://127.0.0.1:6010/`，以终端输出为准。首次在本机设置 `admin01` 演示密码，再在用户管理中给师生设密码。只用虚构账号，使用独立的 SQLite 库。
+**三端统一登录版 0.6 为主入口。** 赛前集成分支 `feat/backend-integration-83`。只有源码时先按[准备环境](#只有源码时准备环境)建立 Python 3.12 虚拟环境。在仓库根目录运行 `.\backend\run.cmd campus-check` 自检，再执行 `.\backend\run.cmd` 或 `python -m backend`。原命令 `.\backend\run.cmd campus` 和 `python -m backend.campus` 继续可用。默认 `http://127.0.0.1:6010/`，以终端为准。首次启动在本机设置 `admin01` 演示密码，登录后给师生分别设置密码。只用虚构账号，数据保存在独立 SQLite 库。
+
+**从 0.5 更新的同学请先替换 Mock 和接口类型。** 同学期同门课学生只进一个班。转班后原班在任教师能处理原作业、原求助。两题交一题算已提交，交齐另计。学生看到每题当前正式成绩和评语，稿次只供教师复核。撤回第二稿 95 分后，仍在发布的第一稿 82 分恢复。详见[0.6 联调变化](docs/三端统一登录与管理员联调.md#06-与旧版的差异)。
 
 | 你要联调什么 | 入口及边界 |
 | --- | --- |
@@ -10,6 +12,10 @@
 | 连接本机推理 | 默认只用规则。已配置本机模型时才用 `python -m backend.campus --model 本机模型别名 --model-port 30000 --timeout 120`。仅允许回环地址，教师可选择规则或手动试改。 |
 
 账号版、旧课堂和独立服务各用自己的身份规则与数据。旧版不提供校园权限。下面保留历史联调步骤，默认联调从上表开始。
+
+## 旧版独立演练与兼容性检查
+
+以下 `teacher`、`classroom`、`student` 使用各自的旧协议和独立数据，仅供原有用例回归。不要与统一登录版混用。旧版独立教师启动参数请放在 `teacher` 之后，例如 `python -m backend teacher --port 6006`。
 
 **12 月 28 日新增师生联调模式**。Windows 在仓库顶层执行 `.\backend\run.cmd classroom-check` 可离线自检，执行 `.\backend\run.cmd classroom` 可启动。想看完整界面，请使用附带学生构建文件和 Team83 教师资源的演示包。学生用 127.0.0.1，教师用 localhost 和本次启动口令。详见 [师生联调、接口与学习笔记](docs/师生联调与学习.md)。
 
@@ -23,7 +29,7 @@
 
 若已准备 `frontend/dist/student.html`，运行 `.\backend\run.cmd student` 即可启动本机 CPU 服务并自动打开学生页。优先使用 6006，若被占用则分配空闲端口，按窗口实际网址访问。Windows 离线包也可直接双击 `Start-Student.cmd`。
 
-## 先跑一遍
+## 独立教师版如何运行
 
 下列命令都从包含 `backend` 的顶层目录执行。先选与你手上材料相符的一行。
 
@@ -39,10 +45,10 @@
 
 自检使用随机本机端口、临时数据库和 [六份虚构提交](examples/teacher-demo.json)。先检查质检人数 **3 → 1 → 3 → 1** 和手动复验，再检查初评、草稿、发布、撤回及重启读回。不会访问正在运行的 6006 服务，也不会写日常成绩册。
 
-要与前端联调，在一个终端中保持服务运行。
+要对照旧版独立教师前端，请在一个终端中保持以下服务运行。
 
 ```powershell
-.\backend\run.cmd
+.\backend\run.cmd teacher
 ```
 
 另开终端检查 [教师模型状态](http://127.0.0.1:6006/api/teacher/status) 或 [OpenAPI 字段](http://127.0.0.1:6006/openapi.json)。CPU 模式下 `model.ok=false` 正常。默认数据库在 `backend/private/teacher.sqlite3`，可用 `--data-dir` 指定独立可写目录。关机后成绩册仍保留，试改令牌会失效。
@@ -67,16 +73,18 @@
 
 - 前端同学从 [对接说明](docs/联调.md) 和 [导入题包](examples/teacher-demo.json) 开始。影响预览、两份报告对比、脱敏导出由浏览器完成。
 - 要读懂代码，按 [学习路线](docs/学习路线.md) 跟一遍 S02 的第 14 天反例。接口层在 [app.py](app.py)，业务流程在 [review.py](review.py)，执行器在 [engine/](engine/)。
-- 模型同学使用 [模型对接与联验](docs/模型联验.md)。默认不探测模型。显式启动 `.\backend\run.cmd --model edugrade-base --model-port 30000` 后，只会访问本机 127.0.0.1 的模型服务。别名由模型负责人确认。失败时页面应展示错误并让教师选择 CPU 或手改。
+- 模型同学使用 [模型对接与联验](docs/模型联验.md)。默认不探测模型。显式启动 `.\backend\run.cmd teacher --model edugrade-base --model-port 30000` 后，只会访问本机 127.0.0.1 的模型服务。别名由模型负责人确认。失败时页面应展示错误并让教师选择 CPU 或手改。
 - 赛前来源、旧版差异见 [PROVENANCE.md](PROVENANCE.md)。本机成绩单链接仅用于演示。未提供跨班身份映射、旧课堂迁移、管理员权限或附录的 29 个旧接口。
 
 ## 只有源码时准备环境
 
-推荐 CPython 3.12，当前验证版为 Windows x64 3.12.10。Windows 环境里只需运行下面两条命令。使用独立目录，已有虚拟环境时先查看版本和路径。
+推荐 CPython 3.12，当前验证版为 Windows x64 3.12.10。Windows 上先执行下面两条命令准备环境，再启动默认的统一登录版。使用独立目录，已有虚拟环境时先查看版本和路径。
 
 ```powershell
 py -3.12 -m venv backend\.venv
 .\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+.\backend\run.cmd campus-check
+.\backend\run.cmd
 ```
 
 Linux 端预期使用下列命令。本轮只验证了 shell 语法。目标机器还需要实际检查进程限额、耗时、模型和前端。
@@ -84,7 +92,7 @@ Linux 端预期使用下列命令。本轮只验证了 shell 语法。目标机�
 ```bash
 python3.12 -m venv backend/.venv
 backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
-sh backend/run.sh check
+sh backend/run.sh campus-check
 sh backend/run.sh
 ```
 
@@ -100,7 +108,7 @@ python3.12 -m pip download --only-binary=:all: -r backend/requirements-dev.txt -
 python3.12 -m venv backend/.venv
 backend/.venv/bin/python -m pip install --no-index --find-links wheelhouse -r backend/requirements-dev.txt
 backend/.venv/bin/python -m pip check
-sh backend/run.sh check
+sh backend/run.sh campus-check
 ```
 
 整套比赛作品另需准备前端静态文件、目标 GPU 的 SGLang 环境和本地模型权重。赛前交付与赛期新增需各自留记录。[官方赛事规则](https://zero-to-sglang.datawhale.cc/ch/hackathon/rules)
@@ -111,4 +119,4 @@ sh backend/run.sh check
 - 学生练习只解析六行模板并计算其行为。教师质检用的参考解、学生函数和候选都只在受限子进程中执行。单批最多 256 个输入，墙钟超时 7 秒，Windows 和 Linux 代码路径设置了 256 MiB 内存限额。语法规则、系统资源限制和独立进程仍不足以承接公开的不可信代码。禁止把用户源码直接交给主进程运行。
 - 每份作业在 SQLite 保留最新质检报告，重新初评会清除旧报告。试改所需的完整执行快照在内存中最多保留 5 份，30 分钟过期。评分、质检和模型调用共用单进程互斥锁。成绩册写入另有版本检查。
 - 日志只记录已知路由、状态、耗时和模型用量等元数据。不要在题面、函数或注释中放入姓名、学号、凭据。不要将报告令牌、真实代码、数据库或本机日志提交到 Git。
-- 发生异常时优先检查 `error` 或 `message`。保留本地导入内容，修正后再发起请求。端口被占用时可改用 `.\backend\run.cmd --port 6016`，并同步修改 Vite 代理目标，不要终止不明进程。
+- 发生异常时优先检查 `error` 或 `message`。保留本地导入内容，修正后再发起请求。端口被占用时可改用 `.\backend\run.cmd teacher --port 6016`，并同步修改 Vite 代理目标，不要终止不明进程。
