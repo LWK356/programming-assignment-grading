@@ -3,7 +3,7 @@
   "info": {
     "title": "EduGrade · 统一登录与教学班",
     "description": "赛前本机虚构数据。所有业务请求使用同站 Cookie 和 X-CSRF-Token。",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/auth/login": {
@@ -3759,7 +3759,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModelStatus"
+                  "$ref": "#/components/schemas/backend__campus__contracts__ModelStatus"
                 }
               }
             }
@@ -7078,6 +7078,1597 @@
         ]
       }
     },
+    "/api/teacher/status": {
+      "get": {
+        "tags": [
+          "教师独立质检"
+        ],
+        "summary": "教师查看本进程模型状态",
+        "operationId": "status_api_teacher_status_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/tasks": {
+      "get": {
+        "tags": [
+          "教师独立质检"
+        ],
+        "summary": "教师读取演练题与本机模型状态",
+        "operationId": "tasks_api_tasks_get",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasksResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/new/plan": {
+      "post": {
+        "tags": [
+          "教师独立质检"
+        ],
+        "summary": "分析教师导入的演练题",
+        "operationId": "plan_api_new_plan_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/new/scan": {
+      "post": {
+        "tags": [
+          "教师独立质检"
+        ],
+        "summary": "教师独立质检，不写入班级",
+        "operationId": "scan_api_new_scan_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/new/repair": {
+      "post": {
+        "tags": [
+          "教师独立质检"
+        ],
+        "summary": "试改本次会话的演练原稿",
+        "operationId": "repair_api_new_repair_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Verified"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Rejected"
+                    }
+                  ],
+                  "title": "Response Repair Api New Repair Post"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/book/grade": {
+      "post": {
+        "tags": [
+          "教师独立质检",
+          "任教班质检"
+        ],
+        "summary": "按提交时版本核对原测，不覆盖分数",
+        "operationId": "grade_api_book_grade_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Grade"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/book/plan": {
+      "post": {
+        "tags": [
+          "教师独立质检",
+          "任教班质检"
+        ],
+        "summary": "分析本次布置的题目，不发学生名单",
+        "operationId": "book_plan_api_book_plan_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Plan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/book/scan": {
+      "post": {
+        "tags": [
+          "教师独立质检",
+          "任教班质检"
+        ],
+        "summary": "核查任教班原稿，保存证据并锁定本组，不改初分",
+        "operationId": "book_scan_api_book_scan_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scanned"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/book/repair": {
+      "post": {
+        "tags": [
+          "教师独立质检",
+          "任教班质检"
+        ],
+        "summary": "对本组指定原稿试改并复验，不改原稿和成绩",
+        "operationId": "book_repair_api_book_repair_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Repair"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Verified"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Rejected"
+                    }
+                  ],
+                  "title": "Response Book Repair Api Book Repair Post"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/book/suggest": {
+      "post": {
+        "tags": [
+          "教师独立质检",
+          "任教班质检"
+        ],
+        "summary": "按指定原稿生成候选评语，教师决定是否使用",
+        "operationId": "book_suggest_api_book_suggest_post",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "来自同一页面登录或恢复身份的 csrf_token"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Suggest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/inbox": {
       "get": {
         "tags": [
@@ -9047,7 +10638,7 @@
                     "$ref": "#/components/schemas/Peek"
                   },
                   {
-                    "$ref": "#/components/schemas/Example-Input"
+                    "$ref": "#/components/schemas/backend__student__schemas__Example"
                   },
                   {
                     "$ref": "#/components/schemas/Recall"
@@ -9059,7 +10650,7 @@
                     "predict": "#/components/schemas/Prediction",
                     "locate": "#/components/schemas/Locate",
                     "peek": "#/components/schemas/Peek",
-                    "example": "#/components/schemas/Example-Input",
+                    "example": "#/components/schemas/backend__student__schemas__Example",
                     "recall": "#/components/schemas/Recall"
                   }
                 },
@@ -9883,6 +11474,30 @@
             "pattern": "^[A-Za-z0-9_-]{1,80}$",
             "title": "Assignment Id"
           },
+          "assignment_title": {
+            "type": "string",
+            "title": "Assignment Title"
+          },
+          "opens_at": {
+            "type": "string",
+            "title": "Opens At"
+          },
+          "due_at": {
+            "type": "string",
+            "title": "Due At"
+          },
+          "suite_id": {
+            "type": "string",
+            "title": "Suite Id"
+          },
+          "volume": {
+            "type": "integer",
+            "title": "Volume"
+          },
+          "review_required_count": {
+            "type": "integer",
+            "title": "Review Required Count"
+          },
           "class_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,80}$",
@@ -9911,6 +11526,12 @@
           "released",
           "flag",
           "assignment_id",
+          "assignment_title",
+          "opens_at",
+          "due_at",
+          "suite_id",
+          "volume",
+          "review_required_count",
           "class_id",
           "item_id",
           "rev"
@@ -10571,40 +12192,6 @@
         ],
         "title": "EvidenceReport"
       },
-      "Example-Input": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "const": "example",
-            "title": "Kind"
-          },
-          "round_rev": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Round Rev"
-          },
-          "input": {
-            "items": {
-              "type": "integer",
-              "maximum": 1000000.0,
-              "minimum": -1000000.0
-            },
-            "type": "array",
-            "maxItems": 8,
-            "minItems": 1,
-            "title": "Input"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "kind",
-          "round_rev",
-          "input"
-        ],
-        "title": "Example"
-      },
       "Example-Output": {
         "properties": {
           "args": {
@@ -10762,6 +12349,34 @@
           "state"
         ],
         "title": "FollowupResult"
+      },
+      "Grade": {
+        "properties": {
+          "book": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Book"
+          },
+          "rev": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Rev"
+          },
+          "trusted": {
+            "type": "boolean",
+            "title": "Trusted",
+            "description": "教师确认来源可信、运行环境隔离，必须为 true"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book",
+          "rev",
+          "trusted"
+        ],
+        "title": "Grade"
       },
       "Group": {
         "properties": {
@@ -11264,6 +12879,29 @@
           "submissions": {
             "type": "integer",
             "title": "Submissions"
+          },
+          "required_items": {
+            "type": "integer",
+            "title": "Required Items",
+            "description": "本次布置的原题数，不含变式"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "description": "每一道原题都至少交过一次的人数，与分数无关"
+          },
+          "visible_expected": {
+            "type": "integer",
+            "title": "Visible Expected",
+            "description": "教师当前可查看的应交名单人数，排除转出本校者"
+          },
+          "visible_submitted": {
+            "type": "integer",
+            "title": "Visible Submitted"
+          },
+          "visible_completed": {
+            "type": "integer",
+            "title": "Visible Completed"
           }
         },
         "additionalProperties": false,
@@ -11275,7 +12913,12 @@
           "due_at",
           "expected",
           "submitted",
-          "submissions"
+          "submissions",
+          "required_items",
+          "completed",
+          "visible_expected",
+          "visible_submitted",
+          "visible_completed"
         ],
         "title": "Issued"
       },
@@ -11878,6 +13521,56 @@
         ],
         "title": "Membership"
       },
+      "Metric": {
+        "properties": {
+          "ms": {
+            "type": "integer",
+            "title": "Ms"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          },
+          "cached": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cached"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ms",
+          "prompt",
+          "tokens",
+          "cached"
+        ],
+        "title": "Metric"
+      },
       "Metrics": {
         "properties": {
           "attempts": {
@@ -11923,46 +13616,6 @@
           "items"
         ],
         "title": "Mine"
-      },
-      "ModelStatus": {
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "rules",
-              "local"
-            ],
-            "title": "Mode"
-          },
-          "configured": {
-            "type": "boolean",
-            "title": "Configured"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "not_configured",
-              "unverified",
-              "available",
-              "degraded"
-            ],
-            "title": "State"
-          },
-          "fallback": {
-            "type": "string",
-            "const": "rules",
-            "title": "Fallback"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "mode",
-          "configured",
-          "state",
-          "fallback"
-        ],
-        "title": "ModelStatus"
       },
       "Move": {
         "properties": {
@@ -12275,6 +13928,178 @@
           "kind"
         ],
         "title": "Peek"
+      },
+      "Plan": {
+        "properties": {
+          "book": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Book"
+          },
+          "rev": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Rev"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "model"
+            ],
+            "title": "Mode",
+            "default": "cpu"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book",
+          "rev"
+        ],
+        "title": "Plan"
+      },
+      "PlanRequest": {
+        "properties": {
+          "task": {
+            "$ref": "#/components/schemas/Task-Input"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "model"
+            ],
+            "title": "Mode",
+            "default": "cpu"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task"
+        ],
+        "title": "PlanRequest"
+      },
+      "PlanResponse": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "model"
+            ],
+            "title": "Mode"
+          },
+          "relations": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Relations"
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "lower",
+              "round2",
+              "float01"
+            ],
+            "title": "Compare"
+          },
+          "after": {
+            "type": "boolean",
+            "title": "After"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "domain": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Domain"
+          },
+          "inferred": {
+            "type": "boolean",
+            "title": "Inferred"
+          },
+          "options": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Options"
+          },
+          "selected": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Selected"
+          },
+          "manual": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Manual"
+          },
+          "probes": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Probes"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "relations",
+          "compare",
+          "after",
+          "summary",
+          "domain",
+          "inferred",
+          "options",
+          "selected",
+          "manual",
+          "probes",
+          "metric"
+        ],
+        "title": "PlanResponse"
       },
       "Practice": {
         "properties": {
@@ -12912,6 +14737,34 @@
         ],
         "title": "Receipt"
       },
+      "Rejected": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": false,
+            "title": "Ok"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/Round"
+            },
+            "type": "array",
+            "title": "Trace"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok",
+          "trace",
+          "message"
+        ],
+        "title": "Rejected"
+      },
       "Release": {
         "properties": {
           "confirm": {
@@ -12997,6 +14850,108 @@
           "new_account"
         ],
         "title": "Renumber"
+      },
+      "Repair": {
+        "properties": {
+          "book": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Book"
+          },
+          "rev": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Rev"
+          },
+          "sid": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sid"
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "model"
+            ],
+            "title": "Mode"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book",
+          "rev",
+          "sid",
+          "token",
+          "mode"
+        ],
+        "title": "Repair"
+      },
+      "RepairRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "model"
+            ],
+            "title": "Mode"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "手动试改时必填完整函数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "id",
+          "mode"
+        ],
+        "title": "RepairRequest"
       },
       "Reply": {
         "properties": {
@@ -13204,6 +15159,10 @@
             "type": "integer",
             "title": "Originals"
           },
+          "submitted_items": {
+            "type": "integer",
+            "title": "Submitted Items"
+          },
           "enrolled": {
             "type": "boolean",
             "title": "Enrolled"
@@ -13217,9 +15176,49 @@
           "account",
           "review_code",
           "originals",
+          "submitted_items",
           "enrolled"
         ],
         "title": "RosterEntry"
+      },
+      "Round": {
+        "properties": {
+          "turn": {
+            "type": "integer",
+            "title": "Turn"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "valid": {
+            "type": "integer",
+            "title": "Valid"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Hit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Issue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "turn",
+          "n",
+          "valid",
+          "issue"
+        ],
+        "title": "Round"
       },
       "Save": {
         "properties": {
@@ -13287,6 +15286,287 @@
           "book"
         ],
         "title": "Saved"
+      },
+      "Scan": {
+        "properties": {
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools",
+            "description": "必须包含 output，其他工具由教师确认"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirmed",
+            "description": "教师确认可信来源、检查工具和输入域"
+          },
+          "probes": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Probes"
+          },
+          "exclude": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 96,
+            "title": "Exclude",
+            "description": "完整搁置集合"
+          },
+          "book": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Book"
+          },
+          "rev": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Rev"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tools",
+          "confirmed",
+          "book",
+          "rev"
+        ],
+        "title": "Scan",
+        "description": "题面、测试和原稿均由服务端取出，客户端只确认检查工具及输入。"
+      },
+      "ScanRequest": {
+        "properties": {
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools",
+            "description": "必须包含 output，其他工具由教师确认"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirmed",
+            "description": "教师确认可信来源、检查工具和输入域"
+          },
+          "probes": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Probes"
+          },
+          "exclude": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 96,
+            "title": "Exclude",
+            "description": "完整搁置集合"
+          },
+          "task": {
+            "$ref": "#/components/schemas/Task-Input"
+          },
+          "students": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 10000
+            },
+            "propertyNames": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "minProperties": 1,
+            "title": "Students"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tools",
+          "confirmed",
+          "task",
+          "students"
+        ],
+        "title": "ScanRequest"
+      },
+      "ScanResponse": {
+        "properties": {
+          "rows": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Checked"
+                },
+                {
+                  "$ref": "#/components/schemas/Skipped"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/backend__schemas__Question"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "disagreements": {
+            "type": "integer",
+            "title": "Disagreements"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "known": {
+            "type": "integer",
+            "title": "Known"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "holdout": {
+            "type": "integer",
+            "title": "Holdout"
+          },
+          "reference": {
+            "type": "boolean",
+            "title": "Reference"
+          },
+          "tools": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tools"
+          },
+          "excluded": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "dropped": {
+            "type": "integer",
+            "title": "Dropped"
+          },
+          "original": {
+            "type": "integer",
+            "title": "Original"
+          },
+          "extra": {
+            "type": "integer",
+            "title": "Extra"
+          },
+          "relations": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Relations"
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "lower",
+              "round2",
+              "float01"
+            ],
+            "title": "Compare"
+          },
+          "multiple": {
+            "type": "boolean",
+            "title": "Multiple"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "只与这份报告配套。重新扫描后用新值"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows",
+          "questions",
+          "disagreements",
+          "counts",
+          "known",
+          "total",
+          "holdout",
+          "reference",
+          "tools",
+          "excluded",
+          "dropped",
+          "original",
+          "extra",
+          "relations",
+          "compare",
+          "multiple",
+          "token"
+        ],
+        "title": "ScanResponse"
+      },
+      "Scanned": {
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/VisibleBook"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ScanResponse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book",
+          "report"
+        ],
+        "title": "Scanned"
       },
       "Skipped": {
         "properties": {
@@ -13414,6 +15694,19 @@
           "state"
         ],
         "title": "Statement"
+      },
+      "Status": {
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/TeacherProvider"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "Status"
       },
       "StudentEdit": {
         "properties": {
@@ -13626,6 +15919,76 @@
         ],
         "title": "SubmissionPage"
       },
+      "SubmissionReview": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Submission Id"
+          },
+          "review_code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Review Code"
+          },
+          "attempt_no": {
+            "type": "integer",
+            "title": "Attempt No"
+          },
+          "submitted_at": {
+            "type": "string",
+            "title": "Submitted At"
+          },
+          "suite_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Suite Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "needs_fix",
+              "review_required"
+            ],
+            "title": "Status"
+          },
+          "probe_status": {
+            "type": "string",
+            "enum": [
+              "not_run",
+              "conflict",
+              "clear"
+            ],
+            "title": "Probe Status"
+          },
+          "probe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Observation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "额外补测的首个差异，仅供教师核查"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "submission_id",
+          "review_code",
+          "attempt_no",
+          "submitted_at",
+          "suite_id",
+          "status",
+          "probe_status",
+          "probe"
+        ],
+        "title": "SubmissionReview",
+        "description": "只供任课教师复核。只读取补测差异，绝不加载整组隐藏用例。"
+      },
       "SubmissionSummary": {
         "properties": {
           "submission_id": {
@@ -13743,6 +16106,88 @@
         ],
         "title": "Submit"
       },
+      "Suggest": {
+        "properties": {
+          "book": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Book"
+          },
+          "rev": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Rev"
+          },
+          "sid": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "model"
+            ],
+            "title": "Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book",
+          "rev",
+          "sid",
+          "mode"
+        ],
+        "title": "Suggest"
+      },
+      "Suggestion": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "model"
+            ],
+            "title": "Mode"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "text"
+        ],
+        "title": "Suggestion"
+      },
       "Supplement": {
         "properties": {
           "confirm": {
@@ -13799,7 +16244,106 @@
         ],
         "title": "Support"
       },
-      "Task": {
+      "Task-Input": {
+        "properties": {
+          "function": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Function"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Title",
+            "default": "自定义题"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 3800,
+            "minLength": 1,
+            "title": "Prompt"
+          },
+          "rubric": {
+            "type": "string",
+            "maxLength": 3800,
+            "title": "Rubric",
+            "default": ""
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/backend__schemas__Example"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Tests",
+            "description": "原始测试"
+          },
+          "confirmed": {
+            "items": {
+              "$ref": "#/components/schemas/backend__schemas__Example"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Confirmed",
+            "description": "教师补测"
+          },
+          "reserve": {
+            "items": {
+              "$ref": "#/components/schemas/backend__schemas__Example"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Reserve",
+            "description": "独立留出"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Reference",
+            "default": ""
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "lower",
+              "round2",
+              "float01"
+            ],
+            "title": "Compare",
+            "default": "exact"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain",
+            "description": "有序参数范围，省略时按原测推断"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "function",
+          "prompt",
+          "tests"
+        ],
+        "title": "Task"
+      },
+      "Task-Output": {
         "properties": {
           "function": {
             "type": "string",
@@ -13897,6 +16441,118 @@
           "tests"
         ],
         "title": "Task"
+      },
+      "TasksResponse": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "const": "review-v5",
+            "title": "Protocol"
+          },
+          "model": {
+            "$ref": "#/components/schemas/backend__schemas__ModelStatus"
+          },
+          "tasks": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "precise": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Precise"
+          },
+          "need_value": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Need Value"
+          },
+          "none": {
+            "type": "string",
+            "title": "None"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "protocol",
+          "model",
+          "tasks",
+          "precise",
+          "need_value",
+          "none"
+        ],
+        "title": "TasksResponse"
+      },
+      "TeacherProvider": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "sglang",
+              "cloud"
+            ],
+            "title": "Provider"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "valid_responses": {
+            "type": "integer",
+            "title": "Valid Responses"
+          },
+          "request_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Limit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "provider",
+          "configured",
+          "ok",
+          "why",
+          "attempts",
+          "valid_responses",
+          "request_limit"
+        ],
+        "title": "TeacherProvider"
       },
       "TrialResult": {
         "properties": {
@@ -14020,6 +16676,49 @@
         ],
         "title": "UserPage"
       },
+      "Verified": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "title": "Ok"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/Round"
+            },
+            "type": "array",
+            "title": "Trace"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "diff": {
+            "type": "string",
+            "title": "Diff"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok",
+          "trace",
+          "message",
+          "code",
+          "reason",
+          "diff"
+        ],
+        "title": "Verified"
+      },
       "VisibleBook": {
         "properties": {
           "id": {
@@ -14048,7 +16747,7 @@
             "title": "Course"
           },
           "task": {
-            "$ref": "#/components/schemas/Task"
+            "$ref": "#/components/schemas/Task-Output"
           },
           "students": {
             "additionalProperties": {
@@ -14128,6 +16827,13 @@
           "run": {
             "type": "integer",
             "title": "Run"
+          },
+          "reviews": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SubmissionReview"
+            },
+            "type": "object",
+            "title": "Reviews"
           }
         },
         "additionalProperties": false,
@@ -14145,7 +16851,8 @@
           "published",
           "history",
           "report",
-          "run"
+          "run",
+          "reviews"
         ],
         "title": "VisibleBook"
       },
@@ -14310,6 +17017,46 @@
         ],
         "title": "Event"
       },
+      "backend__campus__contracts__ModelStatus": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "local"
+            ],
+            "title": "Mode"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "unverified",
+              "available",
+              "degraded"
+            ],
+            "title": "State"
+          },
+          "fallback": {
+            "type": "string",
+            "const": "rules",
+            "title": "Fallback"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "configured",
+          "state",
+          "fallback"
+        ],
+        "title": "ModelStatus"
+      },
       "backend__campus__contracts__Published": {
         "properties": {
           "course_id": {
@@ -14413,6 +17160,67 @@
         ],
         "title": "Published"
       },
+      "backend__schemas__Example": {
+        "properties": {
+          "args": {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Args",
+            "description": "位置参数数组"
+          },
+          "expected": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "教师提供的期望输出，可为 null"
+          },
+          "after": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "可选，调用后第一个参数应有的值"
+          },
+          "accepted": {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "array",
+            "title": "Accepted",
+            "description": "可选，包含预期值的多解集合"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "args",
+          "expected"
+        ],
+        "title": "Example"
+      },
+      "backend__schemas__ModelStatus": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok",
+          "name",
+          "why"
+        ],
+        "title": "ModelStatus"
+      },
       "backend__schemas__Question": {
         "properties": {
           "args": {
@@ -14459,6 +17267,40 @@
         "type": "object",
         "title": "Empty",
         "description": "本机体验时只接收空对象，不接收用户指定的 ID 或角色。"
+      },
+      "backend__student__schemas__Example": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "example",
+            "title": "Kind"
+          },
+          "round_rev": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Round Rev"
+          },
+          "input": {
+            "items": {
+              "type": "integer",
+              "maximum": 1000000.0,
+              "minimum": -1000000.0
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "round_rev",
+          "input"
+        ],
+        "title": "Example"
       },
       "backend__student__schemas__Published": {
         "properties": {
