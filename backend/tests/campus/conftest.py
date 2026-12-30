@@ -65,12 +65,14 @@ class Portal:
 
 
 class School:
-    def __init__(self, root, stack):
+    def __init__(self, root, stack, *, model=None):
         self.now = datetime(2026, 12, 30, 11, 0, tzinfo=ZONE)
         self.password = secrets.token_urlsafe(18)
         self.stack = stack
         self.root = root
-        self.app = create_app(root, initial_password=self.password, clock=lambda: self.now)
+        self.app = create_app(
+            root, initial_password=self.password, clock=lambda: self.now, model=model
+        )
         port = stack.enter_context(temporary_server(self.app))
         self.base = f"http://127.0.0.1:{port}"
         self.admin = self.new().login("admin01", self.password)

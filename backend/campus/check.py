@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import httpx
 
+from ..books.store import sample
 from ..selfcheck import temporary_server
 from .app import create_app
 
@@ -19,7 +20,9 @@ def clean(value):
     if isinstance(value, dict):
         result = {}
         for key, item in value.items():
-            if key == "csrf_token":
+            if key == "token":
+                result[key] = "DEMO_REPORT_NOT_VALID"
+            elif key == "csrf_token":
                 result[key] = "DEMO_CSRF_NOT_VALID"
             elif key in {"password", "new_password", "initial_password", "old_password"}:
                 result[key] = "DEMO_INPUT_ONLY"
@@ -271,9 +274,56 @@ def exercise():
             {"title": "再次练习", "template": "A3", "confirm": True},
             name="T-ISSUE",
         )
+        call(teacher, "teacher/status", name="QC-STATUS")
+        call(teacher, "tasks", name="QC-TASKS")
+        demo = sample("demo")
+        original = demo.pop("students")
+        call(teacher, "new/plan", {"task": demo, "mode": "cpu"}, name="QC-PLAN")
+        scratch = call(
+            teacher,
+            "new/scan",
+            {"task": demo, "students": original, "tools": ["output", "boolean"], "confirmed": True},
+            name="QC-SCAN",
+        )
+        require(scratch["counts"]["flag"] == 3)
+        trial = call(
+            teacher,
+            "new/repair",
+            {
+                "token": scratch["token"],
+                "id": "S02",
+                "mode": "manual",
+                "code": "def is_overdue(days):\n    return days > 14",
+            },
+            name="QC-REPAIR",
+        )
+        require(trial["ok"])
         head = call(teacher, "book/list", {}, name="T-LIST")["books"][0]
         b = call(teacher, "book/get", {"book": head["id"]}, name="T-BOOK")
         bid = b["id"]
+        ref = {"book": bid, "rev": b["rev"]}
+        call(teacher, "book/grade", dict(ref, trusted=True), name="T-GRADE")
+        call(teacher, "book/plan", dict(ref, mode="cpu"), name="T-PLAN")
+        scanned = call(
+            teacher, "book/scan", dict(ref, tools=["output"], confirmed=True), name="T-SCAN"
+        )
+        b = scanned["book"]
+        require(b["auto"][sub["review_code"]]["score"] == 60)
+        require(b["auto"][fixed["review_code"]]["score"] == 100)
+        test = {"book": bid, "rev": b["rev"], "sid": sub["review_code"]}
+        checked = call(
+            teacher,
+            "book/repair",
+            dict(
+                test,
+                mode="manual",
+                token=scanned["report"]["token"],
+                code=i["starter_code"].replace("> 60", ">= 60"),
+            ),
+            name="T-REPAIR",
+        )
+        require(checked["ok"])
+        call(teacher, "book/suggest", dict(test, mode="rule"), name="T-SUGGEST")
         sid = fixed["review_code"]
         draft = {
             "book": bid,
@@ -343,7 +393,20 @@ def exercise():
         require(all(f"ADM-{i:02d}" in examples for i in range(1, 25)))
         require(all(f"AUTH-{i:02d}" in examples for i in range(1, 5)))
         raw = json.dumps(examples)
-        require(not any(secret in raw for secret in (pw, second, wpass, tpass, wp["csrf_token"])))
+        require(
+            not any(
+                secret in raw
+                for secret in (
+                    pw,
+                    second,
+                    wpass,
+                    tpass,
+                    wp["csrf_token"],
+                    scratch["token"],
+                    scanned["report"]["token"],
+                )
+            )
+        )
         with app.state.student.connection() as (db, _):
             require(not db.execute("PRAGMA foreign_key_check").fetchall())
             require(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok")

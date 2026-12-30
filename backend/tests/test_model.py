@@ -12,6 +12,8 @@ from backend.app import create_app
 from backend.model import LocalModel
 from backend.modelcheck import check
 from backend.selfcheck import read
+from backend.tests.campus.conftest import School
+from backend.tests.campus.test_flow import CHEN, LI, WANG, open_book, review
 
 PLAN = "/api/new/plan"
 SCAN = "/api/new/scan"
@@ -59,6 +61,7 @@ def local_stub(open_client, expected, tmp_path):
         t.start()
         try:
             config = LocalModel("edugrade-base", server.server_port, timeout=2)
+            stub.config = config
             with open_client(create_app(config, data_dir=tmp_path)) as api:
                 stub.api = api
                 yield stub
@@ -67,6 +70,61 @@ def local_stub(open_client, expected, tmp_path):
                 stub.wait.set()
             server.shutdown()
             t.join(5)
+
+
+def test_campus_candidate_to_owned_receipt(local_stub, tmp_path):
+    """按真实 HTTP 走模型协议，但所有内容均由本机替身提供。"""
+    stub = local_stub
+    with contextlib.ExitStack() as stack:
+        school = School(tmp_path / "campus", stack, model=stub.config)
+        w, li, t = (school.user(n) for n in (WANG, LI, CHEN))
+        item = w.item()
+        sub = w.put(item, item["starter_code"] + "  # 个人注释")
+        other = li.put(li.item(), item["starter_code"].replace("> 60", "> 61"))
+        assert t.get("tasks")["model"]["ok"]
+        assert stub.calls == [("/v1/models", None)]
+        before = open_book(t)
+        scan = t.post(
+            "book/scan",
+            {"book": before["id"], "rev": before["rev"], "tools": ["output"], "confirmed": True},
+        )
+        b = scan["book"]
+        proposal = {"book": b["id"], "rev": b["rev"], "sid": sub["review_code"], "mode": "model"}
+        stub.respond = lambda _: content(
+            {"code": item["starter_code"].replace("> 60", ">= 60"), "reason": "覆盖边界"}
+        )
+        trial = t.post("book/repair", dict(proposal, token=scan["report"]["token"]))
+        assert trial["ok"] and trial["code"] != sub["source"]
+        assert all(url == "/v1/chat/completions" for url, _ in stub.calls[1:])
+        assert len(stub.calls) > 1
+        stub.respond = lambda _: content({"feedback": "请先预测边界值对应的输出。"})
+        draft = t.post("book/suggest", proposal)
+        assert draft["text"] == "请先预测边界值对应的输出。"
+        payload = json.dumps(stub.calls, ensure_ascii=False)
+        for value in (
+            WANG,
+            LI,
+            "个人注释",
+            "小王",
+            "小李",
+            "s > 61",
+            sub["submission_id"],
+            other["review_code"],
+            proposal["sid"],
+            scan["report"]["token"],
+            "private_evidence",
+        ):
+            assert value not in payload
+        unchanged = open_book(t)
+        assert unchanged["students"] == before["students"]
+        assert unchanged["auto"] == before["auto"] and unchanged["marks"] == {}
+        assert not w.get("v1/me/archive")["items"]
+        chosen = dict(review(b, 84, draft["text"] + "再举一个例子。"), sid=proposal["sid"])
+        t.post("book/publish", chosen)
+        receipt = w.get("v1/me/archive")["items"]
+        assert len(receipt) == 1 and receipt[0]["score"] == 84
+        assert receipt[0]["comment"] == chosen["comment"] and not li.get("v1/me/archive")["items"]
+        assert school.admin.get("admin/model/metrics")["valid_responses"] == len(stub.calls) - 1
 
 
 def test_exact_two_round_replay(local_stub, batch, expected):

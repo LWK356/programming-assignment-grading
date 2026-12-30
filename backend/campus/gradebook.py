@@ -1,6 +1,9 @@
-"""只允许任教班教师读取和修改关联的课堂册。独立导入、旧查询码不进入账号模式。"""
+"""只允许任教班教师读写关联的课堂册。独立导入报告、旧查询码不写入班级。"""
+
+from typing import Literal
 
 from fastapi import APIRouter
+from pydantic import Field
 
 from ..books import contracts as book
 from ..books import grading
@@ -8,6 +11,7 @@ from ..books.store import dump_book
 from ..classroom import followup
 from ..codec import decode
 from ..student.errors import missing
+from ..student.schemas import Observation
 from . import contracts as c
 from .auth import Teacher
 from .directory import check_rev, conflict, one
@@ -18,8 +22,22 @@ class Publication(book.Draft):
     version: int
 
 
+class SubmissionReview(c.Strict):
+    """只供任课教师复核。只读取补测差异，绝不加载整组隐藏用例。"""
+
+    submission_id: c.Id
+    review_code: c.Id
+    attempt_no: int
+    submitted_at: str
+    suite_id: c.Id
+    status: Literal["passed", "needs_fix", "review_required"]
+    probe_status: Literal["not_run", "conflict", "clear"]
+    probe: Observation | None = Field(description="额外补测的首个差异，仅供教师核查")
+
+
 class VisibleBook(book.Book):
     published: dict[str, Publication]
+    reviews: dict[str, SubmissionReview]
 
 
 class Saved(c.Strict):
@@ -28,6 +46,12 @@ class Saved(c.Strict):
 
 class CatalogueRow(book.Summary):
     assignment_id: c.Id
+    assignment_title: str
+    opens_at: str
+    due_at: str
+    suite_id: str
+    volume: int
+    review_required_count: int
     class_id: c.Id
     item_id: c.Id
     rev: int
@@ -43,6 +67,7 @@ class RosterEntry(c.Strict):
     account: str
     review_code: str
     originals: int
+    submitted_items: int
     enrolled: bool
 
 
@@ -71,13 +96,25 @@ def read_book(ctx, body):
     if body.rev is not None:
         check_rev(row, body.rev)
     raw = dict(decode(row["body"]), id=row["id"], rev=row["rev"])
-    allowed = {
-        r[0]
-        for r in ctx.db.execute(
-            "SELECT e.sid" + ENTRIES + " WHERE " + CONDITION + " AND e.book_id=?",
-            (ctx.uid, body.book),
-        )
-    }
+    rows = ctx.db.execute(
+        """SELECT e.sid,s.submission_id,s.attempt_no,s.submitted_at,s.suite_id,s.status,
+                  r.review_code,json_extract(s.summary,'$.probe_status') probe_status,
+                  CASE WHEN s.status='review_required'
+                       THEN json_extract(s.private_evidence,'$.conflict') END probe"""
+        + ENTRIES
+        + """ JOIN assignment_roster r ON r.assignment_id=a.assignment_id AND r.user_id=s.owner
+              WHERE """
+        + CONDITION
+        + " AND e.book_id=?",
+        (ctx.uid, body.book),
+    )
+    allowed = {}
+    for item in rows:
+        values = dict(item)
+        sid = values.pop("sid")
+        if values["probe"] is not None:
+            values["probe"] = decode(values["probe"])
+        allowed[sid] = SubmissionReview(**values)
     if not allowed:
         raise missing()
     return raw, allowed
@@ -92,6 +129,11 @@ def filtered(raw, allowed):
         for sid, item in data["published"].items()
     }
     data["history"] = [h for h in raw["history"] if h["who"] in allowed]
+    data["reviews"] = allowed
+    # 转校后旧报告的分布、数量也会携带已不可见行的信息，整份报告待重新生成。
+    if data["report"] and {r["id"] for r in data["report"]["rows"]} != set(allowed):
+        data["report"] = None
+        data["reviewConfig"] = None
     return data
 
 
@@ -107,21 +149,20 @@ def update(access, body, action):
             grading.publish(raw, recipients)
         elif action == "withdraw":
             grading.withdraw(raw, body.sid)
-        changed = ctx.db.execute(
-            "UPDATE books SET body=?,rev=rev+1 WHERE id=? AND rev=?",
-            (dump_book(raw), body.book, body.rev),
-        )
-        if changed.rowcount != 1:
-            raise conflict()
-        raw["rev"] += 1
+        persist(ctx, raw)
         for sid in set(recipients):
-            sub = one(
-                ctx.db,
-                "SELECT submission_id FROM room_entries WHERE book_id=? AND sid=?",
-                (body.book, sid),
-            )
-            ctx.log("book." + action, sub[0])
+            ctx.log("book." + action, allowed[sid].submission_id)
         return Saved(book=filtered(raw, allowed))
+
+
+def persist(ctx, raw):
+    changed = ctx.db.execute(
+        "UPDATE books SET body=?,rev=rev+1 WHERE id=? AND rev=?",
+        (dump_book(raw), raw["id"], raw["rev"]),
+    )
+    if changed.rowcount != 1:
+        raise conflict()
+    raw["rev"] += 1
 
 
 def router():
@@ -140,7 +181,9 @@ def router():
                 EXISTS(SELECT 1 FROM class_memberships m WHERE m.user_id=u.user_id AND
                   m.kind='student' AND m.class_id=a.class_id AND m.ended_at IS NULL) enrolled,
                 (SELECT count(*) FROM submissions s JOIN assignment_items i USING(item_id)
-                 WHERE s.owner=u.user_id AND i.assignment_id=r.assignment_id AND s.parent_round_id IS NULL) originals
+                 WHERE s.owner=u.user_id AND i.assignment_id=r.assignment_id AND s.parent_round_id IS NULL) originals,
+                (SELECT count(DISTINCT s.item_id) FROM submissions s JOIN assignment_items i USING(item_id)
+                 WHERE s.owner=u.user_id AND i.assignment_id=r.assignment_id AND s.parent_round_id IS NULL) submitted_items
                 FROM assignment_roster r JOIN users u ON r.user_id=u.user_id
                 JOIN student_profiles p ON p.user_id=u.user_id JOIN class_assignments a USING(assignment_id)
                 WHERE r.assignment_id=? AND p.enrollment_status='active' ORDER BY account""",
@@ -153,16 +196,21 @@ def router():
         with access.transaction() as ctx:
             # 先按任课范围限定，再只计算本校可复核行的统计；不向前端发送全班原稿。
             rows = ctx.db.execute(
-                """SELECT b.id,b.rev,a.assignment_id,a.class_id,r.item_id,
+                """SELECT b.id,b.rev,a.assignment_id,a.class_id,r.item_id,r.suite_id,r.volume,
+              a.title assignment_title,pol.opens_at,pol.due_at,
+              count(*) FILTER (WHERE s.status='review_required') review_required_count,
               json_extract(b.body,'$.course') course,json_extract(b.body,'$.task.title') title,
               json_extract(b.body,'$.source') source, count(e.sid) n,
               count(json_extract(b.body,'$.auto.'||e.sid||'.score')) graded,
               count(json_extract(b.body,'$.marks.'||e.sid)) reviewed,
-              count(json_extract(b.body,'$.published.'||e.sid)) released, NULL flag
+              count(json_extract(b.body,'$.published.'||e.sid)) released,
+              CASE WHEN json_array_length(b.body,'$.report.rows')=count(e.sid)
+                THEN json_extract(b.body,'$.report.counts.flag') END flag
               FROM books b JOIN room_books r ON r.book_id=b.id
               JOIN room_entries e ON e.book_id=b.id JOIN submissions s USING(submission_id)
               JOIN student_profiles p ON p.user_id=s.owner
               JOIN class_assignments a ON a.assignment_id=r.assignment_id
+              JOIN policies pol ON pol.assignment_id=a.assignment_id
               JOIN teaching_classes k ON k.class_id=a.class_id
               JOIN class_memberships m ON m.class_id=k.class_id WHERE """
                 + CONDITION

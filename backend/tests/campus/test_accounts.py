@@ -37,8 +37,10 @@ def test_auth_change_and_logout(school):
 def test_credentials_not_exposed_and_legacy_disabled(school):
     a = school.admin
     c = school.new()
-    for path in ("v1/practice/session", "teacher/login", "book/result", "book/create", "new/scan"):
+    for path in ("v1/practice/session", "teacher/login", "book/result", "book/create"):
         c.post(path, expected=404)
+    c.post("new/scan", expected=401)
+    a.post("new/scan", expected=403)
     a.get("admin/users", 403, headers={"X-CSRF-Token": "old"})
     a.get("admin/users", 403, headers={"Origin": "http://elsewhere.invalid"})
     p = school.password

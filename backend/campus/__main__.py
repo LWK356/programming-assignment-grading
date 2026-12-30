@@ -10,6 +10,7 @@ from pathlib import Path
 import uvicorn
 
 from ..books.store import DEFAULT_DATA
+from ..model import LocalModel
 from ..student.errors import Fault
 from ..student.launch import HOST, open_when_ready, reserve
 from .app import create_app
@@ -20,14 +21,22 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=6010)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA / "campus")
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--model", default="", help="本机 SGLang 模型别名。留空只用规则")
+    parser.add_argument("--model-port", type=int, default=30000, help="只连接本机回环地址")
+    parser.add_argument("--timeout", type=int, default=120, help="单次推理超时秒数")
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("请提供 0 到 65535 内的端口。")
+    try:
+        model = LocalModel(args.model, args.model_port, args.timeout)
+    except ValueError as exc:
+        parser.error(str(exc))
     logging.basicConfig(level=logging.WARNING)
     database = args.data_dir / "campus.sqlite3"
     first = not database.exists() or database.stat().st_size == 0
     print("EduGrade  ·  统一登录与教务管理     本机联调  /  虚构账号")
     print("主管账号 admin01     数据目录", args.data_dir.resolve())
+    print("教师质检", f"本机 SGLang · {model.name}（待验证）" if model.name else "本机规则")
     if first:
         print("第一次启动，请为 admin01 自行设置演示密码。不要使用真实密码。输入时屏幕不显示字符。")
         while True:
@@ -41,7 +50,7 @@ def main(argv=None):
     else:
         secret = None
     try:
-        app = create_app(args.data_dir, initial_password=secret)
+        app = create_app(args.data_dir, initial_password=secret, model=model)
     except (Fault, ValueError) as exc:
         parser.error(str(exc))
     del secret

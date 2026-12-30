@@ -25,6 +25,11 @@ def suggest(review, book, sid, mode):
     hits = row["hits"][:3]
     task = book["task"]
     if mode == "rule":
+        if book.get("practice") and auto["note"] and not hits:
+            return {
+                "mode": "rule",
+                "text": "原测通过后，额外检查仍发现差异。请从输入范围的两端各选一个例子，先写下预期结果，再和程序输出比较。",
+            }
         return {"mode": "rule", "text": local_feedback(task, auto, hits)}
     need(review.model.name, "模型未配置，可使用本地模板")
     source = book["students"][sid]

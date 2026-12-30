@@ -10,13 +10,14 @@ from pydantic import ValidationError
 from starlette.exceptions import HTTPException
 
 from ..boundary import LocalBoundary
-from ..model import LocalModel
+from ..model import LocalModel, ModelError
 from ..provider import TeacherModel
+from ..review import ExpiredReport, ReviewBusy, ReviewService
 from ..student import api as student
 from ..student.errors import Fault
 from ..student.schemas import ErrorBody
 from ..student.store import now_local
-from . import admin, auth, gradebook, teaching
+from . import admin, auth, gradebook, inspection, teaching
 from .store import CampusStore
 
 STATIC = Path(__file__).parent / "web"
@@ -38,11 +39,20 @@ SAFE_STUDENT = {
 }
 
 
-def create_app(directory: Path, *, initial_password=None, clock=now_local, demo=True):
+def create_app(
+    directory: Path,
+    *,
+    initial_password=None,
+    clock=now_local,
+    demo=True,
+    model: LocalModel | None = None,
+):
+    if model is not None and not isinstance(model, LocalModel):
+        raise ValueError("校园版只支持本机规则与本机 SGLang")
     store = CampusStore(directory, clock=clock, initial_password=initial_password, demo=demo)
     app = FastAPI(
         title="EduGrade · 统一登录与教学班",
-        version="0.4.0",
+        version="0.5.0",
         docs_url=None,
         redoc_url=None,
         redirect_slashes=False,
@@ -50,11 +60,15 @@ def create_app(directory: Path, *, initial_password=None, clock=now_local, demo=
     )
     app.add_middleware(LocalBoundary, campus=True)
     app.state.student = store
-    app.state.model = TeacherModel(LocalModel())
+    app.state.model = TeacherModel(model or LocalModel())
+    app.state.review = ReviewService(app.state.model)
     app.include_router(auth.router(store), responses=ERRORS)
     app.include_router(admin.router(app.state.model), responses=ERRORS)
     app.include_router(teaching.router(), responses=ERRORS)
     app.include_router(gradebook.router(), responses=ERRORS)
+    app.include_router(
+        inspection.router(app.state.review), responses=ERRORS | {502: {"model": ErrorBody}}
+    )
     # 从原学生端复用受限评测、学习轮次、求助等接口，保留原字段和幂等检查。
     exercise = student.router(store)
     allowed = APIRouter()
@@ -75,7 +89,15 @@ def create_app(directory: Path, *, initial_password=None, clock=now_local, demo=
 
     @app.get("/ui/{asset}", include_in_schema=False)
     def file(asset: str):
-        if asset not in {"campus.css", "campus.js", "admin.js", "classroom.js", "ui.js"}:
+        if asset not in {
+            "campus.css",
+            "campus.js",
+            "admin.js",
+            "classroom.js",
+            "ui.js",
+            "grading.js",
+            "learning.js",
+        }:
             raise Fault(404, "NOT_FOUND", "当前资源不存在。")
         return FileResponse(
             STATIC / asset, media_type="text/css" if asset.endswith(".css") else "text/javascript"
@@ -84,6 +106,20 @@ def create_app(directory: Path, *, initial_password=None, clock=now_local, demo=
     @app.exception_handler(Fault)
     async def fault(_request, exc):
         return exc.response()
+
+    @app.exception_handler(ExpiredReport)
+    async def report_expired(_request, _exc):
+        return Fault(409, "REPORT_EXPIRED", "报告不可用，请重新质检后再试改。").response()
+
+    @app.exception_handler(ReviewBusy)
+    async def busy_review(_request, _exc):
+        return Fault(503, "REVIEW_BUSY", "正在处理另一份报告，请稍后再试。").response()
+
+    @app.exception_handler(ModelError)
+    async def unavailable_model(_request, _exc):
+        return Fault(
+            502, "MODEL_UNAVAILABLE", "本机模型未返回有效结果，可改用规则或手动试改。"
+        ).response()
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc):
@@ -141,7 +177,16 @@ def create_app(directory: Path, *, initial_password=None, clock=now_local, demo=
         return Fault(500, "INTERNAL_ERROR", "记录结构异常，请联系维护人员。").response()
 
     @app.exception_handler(ValueError)
-    async def invalid_value(_request, exc):
+    async def invalid_value(request: Request, exc):
+        # 只向教师展示已知的处置建议。不要把异常中的源码、输入或服务器路径回显给用户。
+        if request.url.path in {"/api/new/scan", "/api/book/scan"}:
+            if str(exc).startswith("参考解与教师预期冲突"):
+                return Fault(
+                    422, "REFERENCE_CONFLICT", "参考解与教师预期冲突，请核对用例后重试。"
+                ).response()
+            return Fault(
+                422, "INVALID_SCAN", "请检查输入范围、参考解、检查工具和搁置清单。"
+            ).response()
         return Fault(422, "INVALID_REQUEST", "请检查操作条件及输入内容。").response()
 
     # 描述实际的认证行为。运行时允许依赖先接收缺少的头，以便统一返回 403。

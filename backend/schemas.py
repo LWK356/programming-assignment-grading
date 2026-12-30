@@ -48,9 +48,7 @@ class PlanRequest(Record):
     mode: Mode = "cpu"
 
 
-class ScanRequest(Record):
-    task: Task
-    students: dict[StudentId, Source] = Field(min_length=1, max_length=200)
+class ScanControls(Record):
     tools: list[str] = Field(description="必须包含 output，其他工具由教师确认")
     confirmed: Literal[True] = Field(description="教师确认可信来源、检查工具和输入域")
     probes: list[Arguments] = Field(default_factory=list, max_length=8)
@@ -64,6 +62,11 @@ class ScanRequest(Record):
         if value is not True:
             raise ValueError("必须由教师明确确认")
         return value
+
+
+class ScanRequest(ScanControls):
+    task: Task
+    students: dict[StudentId, Source] = Field(min_length=1, max_length=200)
 
 
 class RepairRequest(Record):

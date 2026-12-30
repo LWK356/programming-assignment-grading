@@ -27,10 +27,10 @@ def assessment(result: dict, public: list[dict]) -> dict:
     }
 
 
-def verify_scores(book: dict) -> None:
+def verify_scores(book: dict, *, exercise_key: str | None = None) -> None:
     """联调练习重评也只解析六行，不能拿三组公开样例覆盖当时的五组试算分。"""
     practice = book["practice"]
-    item = ITEMS[practice["item_id"]]
+    item = ITEMS[exercise_key or practice["item_id"]]
     for sid, source in book["students"].items():
         result, _ = grade(item, practice["suite_id"], source, historical=True)
         need(

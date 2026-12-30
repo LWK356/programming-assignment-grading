@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from pydantic import Field
 
 from ..student import records
+from ..student.catalog import ASSIGNMENTS
 from ..student.errors import missing
 from ..student.schemas import AssignmentCard
 from ..student.store import Work
@@ -50,6 +51,11 @@ class Issued(c.Strict):
     expected: int
     submitted: int
     submissions: int
+    required_items: int = Field(description="本次布置的原题数，不含变式")
+    completed: int = Field(description="每一道原题都至少交过一次的人数，与分数无关")
+    visible_expected: int = Field(description="教师当前可查看的应交名单人数，排除转出本校者")
+    visible_submitted: int
+    visible_completed: int
 
 
 class MyWork(c.Strict):
@@ -83,16 +89,27 @@ def find_assignment(ctx, aid):
 
 def stats(ctx, aid):
     row = find_assignment(ctx, aid)
+    template = one(ctx.db, "SELECT template FROM class_assignments WHERE assignment_id=?", (aid,))[
+        0
+    ]
+    required = len(ASSIGNMENTS[template])
+    # 保留原协议 submitted 的历史口径。变式和同一题的重复提交不能增加交齐数。
     totals = ctx.db.execute(
-        """SELECT count(DISTINCT s.owner) submitted,count(*) submissions
-        FROM submissions s JOIN assignment_items i USING(item_id)
-        WHERE i.assignment_id=? AND s.parent_round_id IS NULL""",
-        (aid,),
+        """WITH progress AS (
+          SELECT s.owner,count(*) attempts,count(DISTINCT s.item_id) done
+          FROM submissions s JOIN assignment_items i USING(item_id)
+          WHERE i.assignment_id=:aid AND s.parent_round_id IS NULL GROUP BY s.owner
+        )
+        SELECT count(*) expected,count(g.owner) submitted,coalesce(sum(g.attempts),0) submissions,
+               count(*) FILTER (WHERE g.done=:n) completed,
+               count(*) FILTER (WHERE p.enrollment_status='active') visible_expected,
+               count(g.owner) FILTER (WHERE p.enrollment_status='active') visible_submitted,
+               count(*) FILTER (WHERE p.enrollment_status='active' AND g.done=:n) visible_completed
+          FROM assignment_roster r JOIN student_profiles p ON p.user_id=r.user_id
+          LEFT JOIN progress g ON g.owner=r.user_id WHERE r.assignment_id=:aid""",
+        {"aid": aid, "n": required},
     ).fetchone()
-    n = ctx.db.execute(
-        "SELECT count(*) FROM assignment_roster WHERE assignment_id=?", (aid,)
-    ).fetchone()[0]
-    return Issued(**dict(row), expected=n, **dict(totals))
+    return Issued(**dict(row), required_items=required, **dict(totals))
 
 
 def router():

@@ -17,6 +17,14 @@ MAX_REPORTS = 5
 TTL = 30 * 60
 
 
+class ExpiredReport(ValueError):
+    """令牌已失效，或不属于当前登录会话和成绩册版本。"""
+
+
+class ReviewBusy(ValueError):
+    """当前只有一个评测执行槽。"""
+
+
 @dataclass(frozen=True, repr=False)
 class Report:
     """只给本机复验使用。响应单独组装，禁止把快照整体变成 JSON 返回。"""
@@ -34,13 +42,14 @@ class ReviewService:
     def __init__(self, model: LocalModel, clock: Callable[[], float] = time.monotonic):
         self.model = model
         self._clock = clock
-        self._reports: dict[str, Report] = {}
+        self._reports: dict[tuple[tuple, str], Report] = {}
         self._gate = threading.Lock()
 
     @contextmanager
     def _operation(self):
         # 互斥范围包括模型调用和执行器。第二个请求立即得到明确的忙提示。
-        need(self._gate.acquire(blocking=False), "已有操作在执行，请稍候")
+        if not self._gate.acquire(blocking=False):
+            raise ReviewBusy("已有操作在执行，请稍候")
         try:
             self._expire()
             yield
@@ -65,12 +74,12 @@ class ReviewService:
         with self._operation():
             return self.model.ask(messages, schema, temp=0.2, max_tokens=450)
 
-    def scan(self, batch: dict):
-        with self.staged_scan(batch) as report:
+    def scan(self, batch: dict, *, scope: tuple = ()):
+        with self.staged_scan(batch, scope=scope) as report:
             return report
 
     @contextmanager
-    def staged_scan(self, batch: dict):
+    def staged_scan(self, batch: dict, *, scope: tuple = ()):
         """先产生复核证据。仅在调用方成功保存后才开放试改，冲突不挤掉旧令牌。"""
         with self._operation():
             evidence, snapshot = self._scan(batch)
@@ -78,7 +87,7 @@ class ReviewService:
             yield {**evidence, "token": token}
             if len(self._reports) >= MAX_REPORTS:
                 self._reports.pop(next(iter(self._reports)))
-            self._reports[token] = snapshot
+            self._reports[scope, token] = snapshot
 
     def _scan(self, batch):
         need(batch.get("confirmed") is True, "请确认可信来源、工具和输入域")
@@ -124,10 +133,13 @@ class ReviewService:
             "multiple": s["multiple"],
         }, snapshot
 
-    def repair(self, token: str, sid: str, mode: str, code: str | None = None):
+    def repair(
+        self, token: str, sid: str, mode: str, code: str | None = None, *, scope: tuple = ()
+    ):
         with self._operation():
-            report = self._reports.get(token)
-            need(report is not None, "报告已过期，请重新复查")
+            report = self._reports.get((scope, token))
+            if report is None:
+                raise ExpiredReport("报告已过期，请重新复查")
             row = next((r for r in report.rows if r["id"] == sid), None)
             need(
                 row is not None and row["status"] in ("flag", "old"),
