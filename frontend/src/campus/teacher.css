@@ -1,0 +1,75 @@
+.tch-workspace small { display: block }
+.tch-workspace select { text-overflow: ellipsis }
+.tch-workspace details summary { cursor: pointer; color: var(--dim); font-size: 13.5px }
+.tch-workspace details[open] summary { margin-bottom: 10px }
+.tch-workspace td button { white-space: nowrap }
+.tch-workspace td:first-child { min-width: 116px }
+.tch-workspace td:last-child:has(button) { min-width: 192px }
+.tch-pair, .tch-columns { display: grid; align-items: start; gap: 16px }
+.tch-pair { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.tch-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13.5px; text-decoration: none; color: var(--dim);
+}
+.tch-link:hover { color: var(--accent); text-decoration: underline }
+.tch-link svg { transform: rotate(-45deg) }
+.tch-toolbar.panel { padding: 12px 16px }
+.tch-toolbar small { margin-top: 5px }
+.tch-columns { grid-template-columns: minmax(245px, .85fr) minmax(0, 1.76fr) minmax(290px, 1fr) }
+.tch-columns .panel { gap: 13px }
+.tch-list.panel { padding: 16px; gap: 10px }
+.tch-queue {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px;
+  max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: -3px;
+}
+button.tch-pick {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px;
+  padding: 11px 12px; border: 1px solid var(--line); box-shadow: none; text-align: left;
+}
+.tch-pick strong { font-weight: 600 }
+.tch-pick .between { gap: 6px }
+button.tch-pick[aria-pressed=true], button.tch-pick[aria-pressed=true]:hover {
+  border-color: var(--accent); background: var(--bg);
+}
+.tch-note, .tch-warning, .tch-hit {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  padding: 11px 13px; font-size: 13.5px;
+}
+.tch-warning { background: #fffbeb; color: #92400e; border-color: #fde68a }
+.tch-text { white-space: pre-wrap; overflow-wrap: anywhere }
+.tch-hit code { margin-left: 4px }
+.tch-hit small, .tch-check small { display: block; margin-top: 4px }
+label.tch-check:has(input[type=checkbox]) { gap: 9px; font-weight: 400 }
+textarea.tch-editor {
+  background: #0f1012; color: #ececef; border-color: #27272a; line-height: 1.8;
+  resize: vertical; padding: 14px;
+}
+@media (max-width: 1100px) {
+  .tch-columns { grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr) }
+  .tch-list.panel { grid-column: 1/-1; grid-template-columns: 1fr 1fr 1fr; align-items: center }
+  .tch-queue { grid-column: 1/-1; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); max-height: 240px }
+}
+@media (max-width: 800px) {
+  .tch-columns, .tch-pair { grid-template-columns: minmax(0, 1fr) }
+  .tch-list.panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+  .tch-list > .between { grid-column: 1/-1 }
+}
+@media (max-width: 620px) {
+  .tch-workspace > .between > .row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto }
+  .tch-workspace summary, .tch-link, label.tch-check { min-height: 44px; min-width: 44px }
+  .tch-workspace summary { line-height: 44px }
+  .tch-assignments thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .tch-assignments, .tch-assignments tbody { display: block }
+  .tch-assignments tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+  .tch-assignments tr + tr { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line) }
+  .tch-assignments td { border: none; padding: 0 }
+  .tch-assignments td:first-child, .tch-assignments td:last-child { grid-column: 1/-1 }
+  .tch-assignments td[data-label]::before { display: block; content: attr(data-label); color: var(--dim); font-size: 12px }
+  .tch-workspace .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .tch-workspace .stat-card:nth-child(5) { grid-column: 1/-1 }
+  .tch-workspace .stat-card { padding: 12px }
+  .tch-workspace .stat-card > strong { font-size: 22px }
+  .tch-queue { max-height: 222px }
+  .tch-toolbar > .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100% }
+  .tch-toolbar button { padding-inline: 6px }
+}
