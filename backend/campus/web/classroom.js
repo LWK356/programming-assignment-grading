@@ -9,10 +9,9 @@ const buttonLink=(text,fn)=>button(text,fn,'text')
 async function archive(){
   const [result,mail]=await Promise.all([api('v1/me/archive'),api('v1/me/inbox')])
   const replies=mail.items.filter(x=>x.question)
-  return col(title('成绩与反馈','这里保留本人仍在发布中的成绩和评价，包括转班前的记录。'),
-    card(panelTitle('我的成绩'),table(['课程班级','作业','题号','稿次','成绩','已发布评价'],
+  return col(title('成绩与反馈','每道题只显示当前生效的成绩和评价，包括转班前的作业。'),
+    card(panelTitle('我的成绩'),table(['课程班级','作业','题号','当前成绩','已发布评价'],
       result.items.map(x=>[x.class_label,col(x.title,small('#'+x.assignment_id.slice(-6).toUpperCase())),x.code,
-        col('第 '+x.attempt_no+' 稿',small(x.effective?'当前成绩':'历史稿次')),
         h('b','score',x.score+' 分'),h('span','wrap',x.comment)]),'暂无已发布成绩')),
     card(panelTitle('教师答疑'),...replies.map(x=>h('div','listItem',
       small('我问 · '+x.question),h('p','',x.comment),small(fmt(x.created_at)))) ,
@@ -90,8 +89,8 @@ async function chooseStudent(){
   return col(head,row(list,choose,badge('已交 '+done+'/'+originals.length+' 题',done===originals.length?'good':'sky')),card(panelTitle(item.code+'  '+item.title,badge('还可提交 '+item.remaining_attempts+' 次','student')),
     h('div','pad col',h('b','',item.statement),small(item.input_rule),small(work.note),code,row(custom,button('试跑',run),
       view&&editable&&item.ask_enabled?button('求助',ask):null,send),output,support)),progressCard,
-    card(panelTitle('我的提交'),table(['稿次','时间','测试版本','原测','试算分','状态','操作'],history.map(x=>[
-      x.attempt_no,fmt(x.submitted_at),x.suite_id,x.passed_count+' / '+x.total_count,x.provisional_score,
+    card(panelTitle('我的提交',small('按提交时间倒序，试算分仅供参考')),table(['时间','测试版本','原测','试算分','状态','操作'],history.map(x=>[
+      x.submitted_at.replace('T',' ').slice(0,19),x.suite_id,x.passed_count+' / '+x.total_count,x.provisional_score,
       badge({passed:'通过',needs_fix:'待修改',review_required:'待复核'}[x.status],x.status==='passed'?'good':x.status==='review_required'?'pending':'off'),
       buttonLink('查看代码',()=>historyView(x,current))]))))
 }
@@ -115,8 +114,8 @@ async function classes(k,list){
       ...late.map(x=>h('div','pair',x.display_name,buttonLink('补派作业',()=>confirmOp('确认补派',
         '向 '+x.display_name+' 开放 '+a.title,()=>api(path+'/supplement',{user_id:x.user_id,confirm:true}),'确认补派','primary')))))
   }
-  return col(title('任教班级','已开始表示至少交过一道原题。交齐按不同原题计算，重复提交与变式不多算。',button('布置作业',open,'primary','plus')),
-    row(list),card(panelTitle('班级作业'),table(['作业','原题数','原派发','已开始','已交齐','原稿份数','截止时间','操作'],
+  return col(title('任教班级','交过一道原题就算已提交。全部原题都交过才算已交齐，重复提交和变式题不多算。',button('布置作业',open,'primary','plus')),
+    row(list),card(panelTitle('班级作业'),table(['作业','原题数','原派发','已提交','已交齐','原稿份数','截止时间','操作'],
       items.items.map(x=>[col(x.title,small('#'+x.assignment_id.slice(-6).toUpperCase())),x.required_items,
         total(x.expected,x.visible_expected),total(x.submitted,x.visible_submitted),total(x.completed,x.visible_completed),
         x.submissions,fmt(x.due_at),buttonLink('查看名单',()=>roster(x))])),
@@ -125,13 +124,13 @@ async function classes(k,list){
 }
 async function queue(k,list){
   const items=await api('teacher/follow-up?class_id='+k.class_id)
-  const lines=items.questions.map(x=>card(panelTitle(x.title,small(x.sid)),
+  const lines=items.questions.map(x=>card(panelTitle(x.title,small(x.sid+' · 第 '+x.attempt_no+' 稿')),
     h('div','pad col',h('pre','code',x.source),h('b','',x.text),row(button('回复问题',()=>{
       const t=h('textarea');t.maxLength=500
       editor('回复学生',[field('答复',t)],()=>api('teacher/reply',{
         text:t.value,confirm:true,submission_id:x.submission_id,help_id:x.help_id}),'发送答复')
     },'primary')))))
-  return col(title('学生求助与自述','当前教学班中尚未回复的问题和每份最新原稿的修改说明。'),row(list),
+  return col(title('学生求助与自述','可回复本班尚未处理的求助，包括学生转班前在本班提出的问题。'),row(list),
     ...(lines.length?lines:[card(empty('当前没有待答问题。'))]),explanations(items.explanations))
 }
 export async function teacher(page){

@@ -191,10 +191,9 @@ class PublicDecision(Strict):
     created_at: str
 
 
-class SubmissionSummary(Strict):
+class CodeSummary(Strict):
     submission_id: Identifier
     item_id: Identifier
-    attempt_no: Revision
     suite_id: Identifier
     submitted_at: str
     passed_count: int
@@ -202,6 +201,10 @@ class SubmissionSummary(Strict):
     provisional_score: Annotated[int, Field(ge=0, le=100)]
     status: Literal["passed", "needs_fix", "review_required"]
     probe_status: Literal["not_run", "conflict", "clear"]
+
+
+class SubmissionSummary(CodeSummary):
+    attempt_no: Revision
 
 
 class StudentSubmission(SubmissionSummary):

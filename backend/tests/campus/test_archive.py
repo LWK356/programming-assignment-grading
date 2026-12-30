@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from .test_flow import CHEN, WANG, open_book, review
+from .test_flow import CHEN, WANG, open_book, review, sid_for
 
 
 def test_highest_published_attempt_then_withdraw(school):
@@ -14,18 +14,23 @@ def test_highest_published_attempt_then_withdraw(school):
     book = open_book(teacher)
     # 故意倒序发布，不允许按发布时间把首稿认成当前成绩。
     for sub, score in [(second, 95), (first, 82)]:
-        data = dict(review(book, score), sid=sub["review_code"])
+        data = dict(review(book, score), sid=sid_for(book, sub))
         book = teacher.post("book/publish", data)["book"]
-    archive = {x["attempt_no"]: x for x in student.get("v1/me/archive")["items"]}
-    assert set(archive) == {1, 2}
-    assert archive[2]["effective"] and not archive[1]["effective"]
-    assert archive[2]["score"] == 95 and archive[2]["suite_id"] == second["suite_id"]
-    assert datetime.fromisoformat(archive[2]["at"]).tzinfo is not None
-    inbox = {x["decision_id"]: x for x in student.get("v1/me/inbox")["items"]}
-    assert all(inbox[a["decision_id"]]["effective"] == a["effective"] for a in archive.values())
-    teacher.post(
+    assert all(
+        row["current_grade"] == {"score": 95, "attempt_no": 2} for row in book["reviews"].values()
+    )
+    archive = student.get("v1/me/archive")["items"]
+    assert len(archive) == 1 and archive[0]["score"] == 95
+    assert datetime.fromisoformat(archive[0]["at"]).tzinfo is not None
+    inbox = student.get("v1/me/inbox")["items"]
+    assert len(inbox) == 1 and inbox[0]["final_score"] == 95 and inbox[0]["effective"]
+    withdrawn = teacher.post(
         "book/withdraw",
-        {"book": book["id"], "rev": book["rev"], "sid": second["review_code"], "confirm": True},
+        {"book": book["id"], "rev": book["rev"], "sid": sid_for(book, second), "confirm": True},
+    )["book"]
+    assert all(
+        row["current_grade"] == {"score": 82, "attempt_no": 1}
+        for row in withdrawn["reviews"].values()
     )
     remaining = student.get("v1/me/archive")["items"]
     assert len(remaining) == 1 and remaining[0]["effective"] and remaining[0]["score"] == 82

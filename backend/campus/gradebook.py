@@ -11,7 +11,7 @@ from ..books.store import dump_book
 from ..classroom import followup
 from ..codec import decode
 from ..student.errors import missing
-from ..student.schemas import Observation
+from ..student.schemas import Observation, Score
 from . import contracts as c
 from .auth import Teacher
 from .directory import check_rev, conflict, one
@@ -22,12 +22,20 @@ class Publication(book.Draft):
     version: int
 
 
+class EffectiveGrade(c.Strict):
+    attempt_no: int
+    score: Score
+
+
 class SubmissionReview(c.Strict):
     """只供任课教师复核。只读取补测差异，绝不加载整组隐藏用例。"""
 
     submission_id: c.Id
     review_code: c.Id
     attempt_no: int
+    current_grade: EffectiveGrade | None = Field(
+        description="同一学生同一题当前生效的稿次和成绩，跨组、跨测试版本；未发布时为空"
+    )
     submitted_at: str
     suite_id: c.Id
     status: Literal["passed", "needs_fix", "review_required"]
@@ -97,21 +105,32 @@ def read_book(ctx, body):
         check_rev(row, body.rev)
     raw = dict(decode(row["body"]), id=row["id"], rev=row["rev"])
     rows = ctx.db.execute(
-        """SELECT e.sid,s.submission_id,s.attempt_no,s.submitted_at,s.suite_id,s.status,
+        """WITH current AS (
+           SELECT owner, item_id, attempt_no, final_score,
+             row_number() OVER (PARTITION BY owner ORDER BY attempt_no DESC) position
+           FROM room_visible WHERE item_id=(SELECT item_id FROM room_books WHERE book_id=?)
+        )
+           SELECT e.sid,s.submission_id,s.attempt_no,s.submitted_at,s.suite_id,s.status,
+                  g.attempt_no current_attempt,g.final_score current_score,
                   r.review_code,json_extract(s.summary,'$.probe_status') probe_status,
                   CASE WHEN s.status='review_required'
                        THEN json_extract(s.private_evidence,'$.conflict') END probe"""
         + ENTRIES
         + """ JOIN assignment_roster r ON r.assignment_id=a.assignment_id AND r.user_id=s.owner
+              LEFT JOIN current g ON g.owner=s.owner AND g.item_id=s.item_id AND g.position=1
               WHERE """
         + CONDITION
         + " AND e.book_id=?",
-        (ctx.uid, body.book),
+        (body.book, ctx.uid, body.book),
     )
     allowed = {}
     for item in rows:
         values = dict(item)
         sid = values.pop("sid")
+        attempt, score = values.pop("current_attempt"), values.pop("current_score")
+        values["current_grade"] = (
+            EffectiveGrade(attempt_no=attempt, score=score) if attempt is not None else None
+        )
         if values["probe"] is not None:
             values["probe"] = decode(values["probe"])
         allowed[sid] = SubmissionReview(**values)
@@ -150,6 +169,9 @@ def update(access, body, action):
         elif action == "withdraw":
             grading.withdraw(raw, body.sid)
         persist(ctx, raw)
+        if action != "save":
+            # 同一事务按写入后的发布状态读取。前一稿可能在另一个冻结组或测试版本下。
+            _, allowed = read_book(ctx, book.Read(book=body.book, rev=raw["rev"]))
         for sid in set(recipients):
             ctx.log("book." + action, allowed[sid].submission_id)
         return Saved(book=filtered(raw, allowed))
@@ -268,7 +290,7 @@ def router():
     @r.post("/api/book/csv", response_model=book.Export, summary="导出任教班匿名成绩并留痕")
     def export(body: book.Read, access: Teacher):
         with access.transaction(write=True) as ctx:
-            csv = grading.csv_text(filtered(*read_book(ctx, body)))
+            csv = grading.csv_text(filtered(*read_book(ctx, body)), include_attempts=True)
             ctx.log("book.csv", body.book)
             return {"csv": csv}
 

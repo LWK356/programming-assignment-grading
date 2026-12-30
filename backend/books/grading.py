@@ -131,7 +131,7 @@ def receipt(book, key):
     raise ValueError("该成绩尚未发布、已更新或已撤回")
 
 
-def csv_text(book):
+def csv_text(book, *, include_attempts=False):
     def cell(value):
         if isinstance(value, str) and value.lstrip("\ufeff \t\n\r\v\f").lstrip().startswith(
             ("=", "+", "-", "@")
@@ -145,18 +145,28 @@ def csv_text(book):
         [
             "匿名编号",
             "原测初分",
-            "当前教师分",
+            "本稿草稿分" if include_attempts else "当前教师分",
             "评语草稿",
-            "已发布分",
-            "已发布评语",
+            "本稿已发布分" if include_attempts else "已发布分",
+            "本稿已发布评语" if include_attempts else "已发布评语",
             "发布时间",
-            "版次",
+            "本稿发布版次" if include_attempts else "版次",
         ]
+        + (["提交稿次", "当前生效稿次", "当前生效成绩"] if include_attempts else [])
     )
     for sid in book["students"]:
         a = book["auto"].get(sid, {})
         m = book["marks"].get(sid, {})
         p = book["published"].get(sid, {})
+        extra = []
+        if include_attempts:
+            review = book["reviews"][sid]
+            grade = review.current_grade
+            extra = [
+                review.attempt_no,
+                grade.attempt_no if grade else None,
+                grade.score if grade else None,
+            ]
         writer.writerow(
             map(
                 cell,
@@ -169,7 +179,8 @@ def csv_text(book):
                     p.get("comment"),
                     p.get("at"),
                     p.get("version"),
-                ],
+                ]
+                + extra,
             )
         )
     return file.getvalue()

@@ -14,6 +14,15 @@ def open_book(t):
     return t.post("book/get", {"book": summary["id"]})
 
 
+def sid_for(book, submission):
+    """编号只由教师从本班成绩册读取，学生端只返回自己的提交标识。"""
+    return next(
+        sid
+        for sid, row in book["reviews"].items()
+        if row["submission_id"] == submission["submission_id"]
+    )
+
+
 def review(b, score=87.25, comment="回看边界处的输出"):
     return {
         "book": b["id"],
@@ -41,7 +50,7 @@ def test_three_roles(school):
     sub = w.put(item)
     code = item["starter_code"].replace("> 60", ">= 60")
     second = w.put(item, code)
-    assert second["attempt_no"] == 2 and second["status"] == "passed"
+    assert "attempt_no" not in second and second["status"] == "passed"
     assert "private_evidence" not in second
     li.get("v1/submissions/" + sub["submission_id"], 404)
     li.get("v1/learning-rounds/" + second["round_id"], 404)
@@ -53,6 +62,7 @@ def test_three_roles(school):
     roster = t.get("teacher/assignments/" + aid + "/roster")["items"]
     assert [x["originals"] for x in roster] == [2, 0]
     b = open_book(t)
+    assert b["reviews"][sid_for(b, second)]["attempt_no"] == 2
     p = review(b)
     t2.post("book/publish", p, 404)
     t2.post("book/get", {"book": b["id"]}, 404)
@@ -87,8 +97,15 @@ def test_transfer_then_exit(school):
     other = school.user(WANG)
     i = w.item()
     key = uuid4().hex
-    w.put(i, key=key)
-    b = t.post("book/publish", review(open_book(t), 0))["book"]
+    sub = w.put(i, key=key)
+    path = "v1/submissions/" + sub["submission_id"]
+    ask = w.post(
+        path + "/help-requests",
+        {"text": "刚好及格如何判断？"},
+        201,
+        headers={"Idempotency-Key": uuid4().hex},
+    )
+    b = open_book(t)
     old_mid = school.mid(WANG)
     action = {"membership_id": old_mid, "to_class_id": "K2", "confirm": True}
     moved = a.post("admin/class-transfers", action)
@@ -96,8 +113,27 @@ def test_transfer_then_exit(school):
     a.post("admin/class-transfers", action, 409)
     w.put(i, key=key, expected=404)
     w.put(i, expected=404)
+    w.get(path, 404)
+    assert t.get("teacher/follow-up?class_id=K1")["questions"][0]["help_id"] == ask["help_id"]
+    reply = {
+        "submission_id": sub["submission_id"],
+        "help_id": ask["help_id"],
+        "text": "再看等于边界的那个输入。",
+        "confirm": True,
+    }
+    t2.post("teacher/reply", reply, 404)
+    t2.post("book/publish", review(b, 0), 404)
+    t.post("teacher/reply", reply)
+    b = t.post("book/publish", review(b, 0))["book"]
     assert w.get("v1/me/archive")["items"][0]["score"] == 0
-    assert w.get("v1/me/inbox")["items"][0]["effective"]
+    messages = w.get("v1/me/inbox")["items"]
+    assert len(messages) == 2 and any(
+        x.get("effective") and x["final_score"] == 0 for x in messages
+    )
+    answer = next(x for x in messages if "question" in x)
+    assert answer["comment"] == reply["text"]
+    assert not {"submission_id", "attempt_no", "review_code", "version"}.intersection(answer)
+    w.post("v1/me/inbox/" + answer["decision_id"] + "/read")
     t2.post("book/get", {"book": b["id"]}, 404)
     assert not w.get("v1/courses/C1/assignments?class_id=K2")["items"]
     new = t2.get("teacher/classes/K2/assignments")["items"][0]["assignment_id"]
@@ -106,7 +142,10 @@ def test_transfer_then_exit(school):
     )
     i2 = w.item("K2")
     assert i2["item_id"] != i["item_id"] and i["code"] == i2["code"]
-    assert w.put(i2)["attempt_no"] == 1
+    new_sub = w.put(i2)
+    new_book = open_book(t2)
+    assert new_book["reviews"][sid_for(new_book, new_sub)]["attempt_no"] == 1
+    t.post("book/get", {"book": new_book["id"]}, 404)
     u = w.me["user_id"]
     lookup = {"user_id": u, "reason": "verified_request", "confirm": True}
     a.post("admin/archive-lookups", lookup, 409)
@@ -124,18 +163,24 @@ def test_transfer_then_exit(school):
     t.post("book/csv", {"book": b["id"]}, 404)
     res = a.post("admin/archive-lookups", lookup)
     assert len(res["items"]) == 1 and res["items"][0]["score"] == 0
-    assert "source" not in str(res)
+    assert not {"source", "attempt_no", "version", "review_code", "submission_id"}.intersection(
+        res["items"][0]
+    )
     assert a.get("admin/audit-logs?action=archive.lookup")["total"] == 1
 
 
 def test_rollback_when_duplicate_target(school):
     a = school.admin
     mid = school.mid(WANG)
-    a.post(
-        "admin/classes/K2/members",
-        {"kind": "student", "user_id": school.users[WANG]["user_id"]},
-        201,
-    )
+    # 模拟 0.5 旧库的重复关系。当前公开接口不会创建第二条同课同期在读。
+    with school.app.state.student.connection(write=True) as (db, now):
+        db.execute(
+            "INSERT INTO class_memberships VALUES('Mlegacy',?,'K2','student',?,NULL)",
+            (school.users[WANG]["user_id"], now),
+        )
+    assert a.get("admin/classes/K1/members")["conflicting_student_ids"] == [
+        school.users[WANG]["user_id"]
+    ]
     a.post(
         "admin/class-transfers", {"membership_id": mid, "to_class_id": "K2", "confirm": True}, 409
     )

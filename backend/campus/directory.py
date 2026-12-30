@@ -1,6 +1,7 @@
 """在同一个 SQLite 事务里变更人员、班级与操作记录。"""
 
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 
 from ..student.errors import Fault, missing
@@ -26,6 +27,25 @@ COUNTS = (
 )
 MEMBERS = """SELECT m.membership_id,m.class_id,m.user_id,m.kind,m.started_at,m.ended_at,
              u.display_name,u.account FROM class_memberships m JOIN users u USING(user_id)"""
+
+# 归档只暂停访问，未结束的成员关系仍占用名额，否则恢复班级会产生双重在读。
+OTHER_CLASS = """SELECT m.user_id FROM class_memberships m
+    JOIN teaching_classes k USING(class_id)
+    JOIN teaching_classes d ON d.class_id=? AND d.course_id=k.course_id
+      AND campus_term(d.term)=campus_term(k.term)
+    WHERE m.kind='student' AND m.ended_at IS NULL AND m.class_id<>d.class_id"""
+
+
+def term_key(term):
+    return "".join(unicodedata.normalize("NFKC", term).split()).casefold()
+
+
+def duplicate_class():
+    return Fault(
+        409,
+        "COURSE_TERM_CONFLICT",
+        "同一课程、同一学期只能在一个教学班。请从原班调班，或先核对未结束的成员关系。",
+    )
 
 
 def conflict(message="记录已变化，请刷新后重试。"):
@@ -110,6 +130,22 @@ class Context:
     now: str
     actor: sqlite3.Row | None = None
 
+    def __post_init__(self):
+        self.db.create_function("campus_term", 1, term_key, deterministic=True)
+
+    def overlapping_students(self, kid):
+        """旧库可能已有同课重复在读。只提示管理员核定，不能代替教务决定去留。"""
+        return [
+            r[0]
+            for r in self.db.execute(
+                """SELECT user_id FROM class_memberships
+                WHERE class_id=? AND kind='student' AND ended_at IS NULL
+                INTERSECT """
+                + OTHER_CLASS,
+                (kid, kid),
+            )
+        ]
+
     @property
     def uid(self):
         return self.actor["user_id"] if self.actor else None
@@ -174,6 +210,12 @@ class Context:
         row = person(self.db, uid)
         if row["role"] != kind or not active(row):
             raise conflict("成员角色不匹配，或账号当前不可用。")
+        # 分班与调班共用此入口，检查和写入始终处于同一个 BEGIN IMMEDIATE 事务。
+        if (
+            kind == "student"
+            and self.db.execute(OTHER_CLASS + " AND m.user_id=?", (kid, uid)).fetchone()
+        ):
+            raise duplicate_class()
         mid = identifier("M")
         self.db.execute(
             "INSERT INTO class_memberships VALUES(?,?,?,?,?,NULL)", (mid, uid, kid, kind, self.now)
@@ -196,7 +238,8 @@ class Context:
         if (
             row["kind"] != "student"
             or src["class_id"] == dst["class_id"]
-            or any(src[k] != dst[k] for k in ("course_id", "term"))
+            or src["course_id"] != dst["course_id"]
+            or term_key(src["term"]) != term_key(dst["term"])
         ):
             raise conflict("请选择同一课程、同一学期的另一个学生教学班。")
         previous = self.end(row["membership_id"])

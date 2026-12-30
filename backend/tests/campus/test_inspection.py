@@ -8,7 +8,7 @@ from threading import Event
 from backend.model import LocalModel, ModelError
 
 from .conftest import School
-from .test_flow import CHEN, LEE, LI, WANG, open_book, review
+from .test_flow import CHEN, LEE, LI, WANG, open_book, review, sid_for
 
 
 def ref(book):
@@ -29,13 +29,13 @@ def test_two_hundreds_and_two_assignments(school):
     flag = w.put(i, i["starter_code"].replace("> 60", "% 100 >= 60"))
     clean = li.put(li.item(), i["starter_code"].replace("> 60", ">= 60"))
     assert flag["provisional_score"] == clean["provisional_score"] == 100
-    sid, other = flag["review_code"], clean["review_code"]
     current, old = teacher.post("book/list")["books"]
     assert current["assignment_id"] == issued["assignment_id"]
     assert current["assignment_title"] == issued["title"] != old["assignment_title"]
     assert current["title"] == old["title"]
     assert current["suite_id"] == "T1" and current["review_required_count"] == 1
     b = open_book(teacher)
+    sid, other = sid_for(b, flag), sid_for(b, clean)
     assert b["auto"][sid]["hits"] == [] and b["auto"][other]["hits"] == []
     assert b["reviews"][sid]["probe"] == {
         "input": [100],
@@ -84,7 +84,20 @@ def test_campus_recheck_after_suite_change(school):
         assert next(iter(checked["auto"].values()))["total"] == n
         assert checked["published"] == b["published"] and checked["rev"] == b["rev"]
     result = w.get("v1/me/archive")["items"]
-    assert len(result) == 1 and result[0]["score"] == 82 and result[0]["suite_id"] == "T1"
+    assert len(result) == 1 and result[0]["score"] == 82 and "suite_id" not in result[0]
+    sid = sid_for(latest, second)
+    assert latest["reviews"][sid]["current_grade"] == {"score": 82, "attempt_no": 1}
+    sent = t.post("book/publish", review(latest, 65))["book"]
+    # 最新仍在发布的稿次优先，即使分数更低且处在另一本成绩册。
+    original = t.post("book/get", ref(saved))
+    assert original["reviews"][sid_for(saved, first)]["current_grade"] == {
+        "score": 65,
+        "attempt_no": 2,
+    }
+    assert [x["score"] for x in w.get("v1/me/archive")["items"]] == [65]
+    withdrawn = t.post("book/withdraw", dict(ref(sent), sid=sid, confirm=True))["book"]
+    assert withdrawn["reviews"][sid]["current_grade"] == {"score": 82, "attempt_no": 1}
+    assert [x["score"] for x in w.get("v1/me/archive")["items"]] == [82]
 
 
 def test_completion_and_departed_roster(school):
@@ -182,8 +195,8 @@ def test_review_bound_to_class_version_and_roster(school):
             "grade": dict(ref(b), trusted=True),
             "plan": ref(b),
             "scan": scan,
-            "suggest": dict(ref(b), sid=sub["review_code"], mode="rule"),
-            "repair": dict(ref(b), sid=sub["review_code"], mode="manual", code="x", token="n/a"),
+            "suggest": dict(ref(b), sid=sid_for(b, sub), mode="rule"),
+            "repair": dict(ref(b), sid=sid_for(b, sub), mode="manual", code="x", token="n/a"),
         }
         peer.post("book/" + path, data[path], 404)
     out = t.post("book/scan", scan)
@@ -198,7 +211,7 @@ def test_review_bound_to_class_version_and_roster(school):
     attempt = dict(
         ref(revised),
         token=token,
-        sid=sub["review_code"],
+        sid=sid_for(b, sub),
         mode="manual",
         code=i["starter_code"].replace("> 60", ">= 60"),
     )
@@ -219,7 +232,7 @@ def test_review_bound_to_class_version_and_roster(school):
     )
     after = open_book(t)
     assert after["report"] is None and after["reviewConfig"] is None
-    assert other["review_code"] not in str(after)
+    assert sid_for(b, other) not in str(after)
     assert t.post("book/list")["books"][0]["flag"] is None
     t.post("book/repair", attempt, 409)
     second = t.post("book/scan", dict(scan, rev=after["rev"]))
@@ -292,7 +305,7 @@ def test_model_input_and_race(tmp_path, monkeypatch):
         i = w.item()
         v = w.put(i, i["starter_code"] + "  # 合成学生标记")
         b = open_book(teacher)
-        req = dict(ref(b), mode="model", sid=v["review_code"])
+        req = dict(ref(b), mode="model", sid=sid_for(b, v))
         assert school.admin.get("admin/model/status")["state"] == "unverified"
         d = teacher.post("book/suggest", req)
         assert d["mode"] == "model" and not open_book(teacher)["marks"]
@@ -300,7 +313,7 @@ def test_model_input_and_race(tmp_path, monkeypatch):
             "合成学生标记",
             WANG,
             v["submission_id"],
-            v["review_code"],
+            sid_for(b, v),
             "private_evidence",
             "reference",
         ):

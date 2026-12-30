@@ -52,7 +52,7 @@ def create_app(
     store = CampusStore(directory, clock=clock, initial_password=initial_password, demo=demo)
     app = FastAPI(
         title="EduGrade · 统一登录与教学班",
-        version="0.5.0",
+        version="0.6.0",
         docs_url=None,
         redoc_url=None,
         redirect_slashes=False,
@@ -69,8 +69,8 @@ def create_app(
     app.include_router(
         inspection.router(app.state.review), responses=ERRORS | {502: {"model": ErrorBody}}
     )
-    # 从原学生端复用受限评测、学习轮次、求助等接口，保留原字段和幂等检查。
-    exercise = student.router(store)
+    # 复用受限评测和幂等检查。统一登录版的学生响应不含教师使用的稿次。
+    exercise = student.router(store, campus=True)
     allowed = APIRouter()
     allowed.routes.extend(
         route

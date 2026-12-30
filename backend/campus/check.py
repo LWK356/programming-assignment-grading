@@ -192,6 +192,16 @@ def exercise():
         join = call(
             admin, "admin/classes/K1/members", {"user_id": new["user_id"], "kind": "student"}
         )
+        duplicate = call(
+            admin,
+            "admin/classes/K2/members",
+            {"user_id": new["user_id"], "kind": "student"},
+            name="ERR-COURSE-TERM",
+            error=409,
+        )
+        require(duplicate["code"] == "COURSE_TERM_CONFLICT")
+        candidates = call(admin, "admin/users?role=student&available_for=K2", name="ADM-ELIGIBLE")
+        require(new["user_id"] not in {x["user_id"] for x in candidates["items"]})
         call(admin, "admin/classes/K1/members", name="MEMBERS-AFTER-ADD")
         call(admin, "admin/memberships/" + join["membership_id"], {"confirm": True}, method="PATCH")
         members = call(admin, "admin/classes/K1/members")["items"]
@@ -308,9 +318,13 @@ def exercise():
             teacher, "book/scan", dict(ref, tools=["output"], confirmed=True), name="T-SCAN"
         )
         b = scanned["book"]
-        require(b["auto"][sub["review_code"]]["score"] == 60)
-        require(b["auto"][fixed["review_code"]]["score"] == 100)
-        test = {"book": bid, "rev": b["rev"], "sid": sub["review_code"]}
+        require(not {"attempt_no", "review_code", "decisions"}.intersection(sub))
+        by_submission = {row["submission_id"]: sid for sid, row in b["reviews"].items()}
+        first = by_submission[sub["submission_id"]]
+        sid = by_submission[fixed["submission_id"]]
+        require(b["auto"][first]["score"] == 60)
+        require(b["auto"][sid]["score"] == 100)
+        test = {"book": bid, "rev": b["rev"], "sid": first}
         checked = call(
             teacher,
             "book/repair",
@@ -324,24 +338,36 @@ def exercise():
         )
         require(checked["ok"])
         call(teacher, "book/suggest", dict(test, mode="rule"), name="T-SUGGEST")
-        sid = fixed["review_code"]
+        b = call(
+            teacher,
+            "book/publish",
+            dict(test, score=82, comment="试试刚好及格的输入。", confirm=True),
+            name="T-FIRST",
+        )["book"]
         draft = {
             "book": bid,
             "rev": b["rev"],
             "sid": sid,
-            "score": 95.5,
+            "score": 95,
             "comment": "边界已处理，再验证一个相邻输入。",
         }
         b = call(teacher, "book/save", draft, name="T-SAVE")["book"]
         b = call(
             teacher, "book/publish", dict(draft, rev=b["rev"], confirm=True), name="T-PUBLISH"
         )["book"]
+        require(b["reviews"][first]["current_grade"] == {"score": 95, "attempt_no": 2})
         b = call(
             teacher,
             "book/withdraw",
             {"book": bid, "rev": b["rev"], "sid": sid, "confirm": True},
             name="T-WITHDRAW",
         )["book"]
+        require(b["reviews"][sid]["current_grade"] == {"score": 82, "attempt_no": 1})
+        restored = call(student, "v1/me/archive", name="STU-RESTORED")["items"]
+        require(len(restored) == 1 and restored[0]["score"] == 82)
+        require(
+            not {"attempt_no", "version", "review_code", "submission_id"}.intersection(restored[0])
+        )
         b = call(
             teacher,
             "book/release",
@@ -360,7 +386,7 @@ def exercise():
             {"membership_id": m["membership_id"], "to_class_id": "K2", "confirm": True},
         )
         history = call(student, "v1/me/archive", name="STU-ARCHIVE")
-        require(history["items"][0]["score"] == 95.5)
+        require(len(history["items"]) == 1 and history["items"][0]["score"] == 95)
         login(other, "T10002", reset("T10002"), "skip")
         second_aid = call(other, "teacher/classes/K2/assignments", name="skip")["items"][0][
             "assignment_id"

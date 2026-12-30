@@ -13,9 +13,11 @@ from .auth import Admin
 from .directory import (
     COUNTS,
     MEMBERS,
+    OTHER_CLASS,
     USERS,
     check_rev,
     conflict,
+    duplicate_class,
     forbidden,
     group,
     one,
@@ -40,22 +42,24 @@ def page_of(db, sql, args, page, page_size, mapper=dict):
 
 def archive(ctx, uid, assignment_id=None):
     rows = ctx.db.execute(
-        """SELECT v.course_id,a.class_id,k.label class_label,a.assignment_id,a.title,
-        i.item_id,i.exercise_key,v.submission_id,v.decision_id,v.suite_id,v.attempt_no,v.version,
-        max(v.attempt_no) OVER (PARTITION BY v.item_id) latest,
+        """WITH ranked AS (
+           SELECT *,row_number() OVER (PARTITION BY item_id ORDER BY attempt_no DESC) position
+           FROM room_visible WHERE owner=? AND (? IS NULL OR assignment_id=?)
+        )
+        SELECT v.course_id,a.class_id,k.label class_label,a.assignment_id,a.title,
+        i.item_id,i.exercise_key,
         v.final_score score,v.comment,v.created_at at
-        FROM room_visible v JOIN class_assignments a USING(assignment_id)
+        FROM ranked v JOIN class_assignments a USING(assignment_id)
         JOIN assignment_items i USING(assignment_id,item_id)
         JOIN teaching_classes k ON k.class_id=a.class_id
-        WHERE v.owner=? AND (? IS NULL OR a.assignment_id=?)
-        ORDER BY v.created_at DESC,v.attempt_no DESC""",
+        WHERE position=1 ORDER BY v.created_at DESC,v.item_id""",
         (uid, assignment_id, assignment_id),
     )
     result = []
     for row in rows:
         record = dict(row)
         record["code"] = ITEMS[record.pop("exercise_key")].code
-        record["effective"] = record["attempt_no"] == record.pop("latest")
+        record["effective"] = True
         record["at"] = publication_time(record["at"])
         result.append(record)
     return c.Archive(items=result)
@@ -71,6 +75,7 @@ def router(model):
         role: c.Role | None = None,
         status: c.Status | None = None,
         class_id: c.Id | None = None,
+        available_for: c.Id | None = None,
         enrollment_status: Literal["active", "transferred_out"] | None = None,
         page: Page = 1,
         page_size: Size = 20,
@@ -81,11 +86,20 @@ def router(model):
           AND (? IS NULL OR p.enrollment_status=?)
           AND (? IS NULL OR EXISTS (SELECT 1 FROM class_memberships m WHERE m.user_id=u.user_id
               AND m.class_id=? AND m.ended_at IS NULL))
+          AND (? IS NULL OR (u.role IN ('teacher','student') AND u.status='active'
+              AND (u.role='teacher' OR p.enrollment_status='active')
+              AND NOT EXISTS (SELECT 1 FROM class_memberships m WHERE m.user_id=u.user_id
+                  AND m.class_id=? AND m.ended_at IS NULL)
+              AND u.user_id NOT IN ("""
+            + OTHER_CLASS
+            + """)))
           AND instr(lower(u.account||' '||u.display_name||' '||coalesce(p.department,'')||' '||
               coalesce(p.major,'')||' '||coalesce(p.administrative_class,'')),lower(?))>0
           ORDER BY u.account,u.user_id"""
         )
         with access.transaction() as ctx:
+            if available_for is not None:
+                group(ctx.db, available_for, require_active=True)
             return page_of(
                 ctx.db,
                 sql,
@@ -98,6 +112,9 @@ def router(model):
                     enrollment_status,
                     class_id,
                     class_id,
+                    available_for,
+                    available_for,
+                    available_for,
                     q.strip(),
                 ),
                 page,
@@ -219,6 +236,12 @@ def router(model):
     def create_class(body: c.NewClass, access: Admin):
         with access.transaction(write=True) as ctx:
             one(ctx.db, "SELECT 1 FROM courses WHERE course_id=?", (body.course_id,))
+            if ctx.db.execute(
+                """SELECT 1 FROM teaching_classes WHERE course_id=? AND class_code=?
+                AND campus_term(term)=campus_term(?)""",
+                (body.course_id, body.class_code, body.term),
+            ).fetchone():
+                raise conflict("同一课程同一学期已有该班号。")
             kid = identifier("K")
             ctx.db.execute(
                 """INSERT INTO teaching_classes(class_id,course_id,term,class_code,label)
@@ -233,6 +256,12 @@ def router(model):
         with access.transaction(write=True) as ctx:
             old = group(ctx.db, kid)
             check_rev(old, body.rev)
+            if (
+                old["status"] == "archived"
+                and body.status == "active"
+                and ctx.overlapping_students(kid)
+            ):
+                raise duplicate_class()
             ctx.db.execute(
                 "UPDATE teaching_classes SET label=?,status=?,rev=rev+1 WHERE class_id=?",
                 (body.label or old["label"], body.status or old["status"], kid),
@@ -247,6 +276,7 @@ def router(model):
         with access.transaction() as ctx:
             group(ctx.db, kid)
             return {
+                "conflicting_student_ids": ctx.overlapping_students(kid),
                 "items": [
                     dict(x)
                     for x in ctx.db.execute(
@@ -254,14 +284,14 @@ def router(model):
                         + " WHERE class_id=? AND ended_at IS NULL ORDER BY kind DESC,account",
                         (kid,),
                     )
-                ]
+                ],
             }
 
     @r.post(
         "/classes/{kid}/members",
         response_model=c.Membership,
         status_code=201,
-        summary="ADM-14 给学生分班或分配教师",
+        summary="ADM-14 学生同课同期限一个教学班，教师可跨班任教",
     )
     def add_member(kid: c.Id, body: c.MemberAdd, access: Admin):
         with access.transaction(write=True) as ctx:

@@ -127,7 +127,7 @@ def test_student_number_profile_and_status(school):
     a.patch(path + "/status", {"rev": s["rev"], "status": "active"})
     w.get("auth/me", 401)
     w.login("00112233", school.credentials[WANG])
-    assert w.get("v1/submissions/" + sub["submission_id"])["attempt_no"] == 1
+    assert w.get("v1/submissions/" + sub["submission_id"]) == sub
 
 
 def test_users_import_and_class_crud(school):
@@ -197,7 +197,7 @@ def test_reopen(school, open_client):
             "/api/v1/submissions/" + sub["submission_id"],
             headers={"X-CSRF-Token": r.json()["csrf_token"]},
         )
-        assert r.status_code == 200 and r.json()["attempt_no"] == 1
+        assert r.status_code == 200 and r.json() == sub and "attempt_no" not in r.json()
     with app.state.student.connection() as (db, _):
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

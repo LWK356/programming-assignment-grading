@@ -124,6 +124,10 @@ function suggest(b,sid,text,model){
 }
 function assessment(b,sid,context,who,scan,model,onDirty){
   const a=b.auto[sid],r=b.reviews[sid],sent=b.published[sid],value=b.marks[sid]||sent
+  const current=r.current_grade
+  const effective=current?.attempt_no===r.attempt_no
+  const withdrawn=!sent&&b.versions[sid]>0
+  const stateText=current?'当前成绩 · 第 '+current.attempt_no+' 稿 · '+current.score+' 分':'当前没有已发布的成绩'
   const key=keyOf(b,sid),drafts=state.unsaved,base=JSON.stringify([value,sent])
   const score=input('教师分 '+sid,value?.score??a.score,'number')
   score.min=0;score.max=100;score.step=0.01
@@ -157,18 +161,18 @@ function assessment(b,sid,context,who,scan,model,onDirty){
       const reason=warning(r,scan)
       editor('确认发布',[h('b','',context),row(who,small(r.review_code)),
         reason?h('p','examNotice',reason):null,h('b','score','教师分 '+data.score+' 分'),h('p','wrap',data.comment),
-        small('发布后学生即可查看本稿成绩与评语。')],write,'确认发布')
+        small(current&&current.attempt_no>r.attempt_no?'已有更高稿次的成绩生效。本次发布只保留为历史记录。':'学生可查看本题的当前成绩与评语，看不到稿次。')],write,'确认发布')
     }else return write().then(()=>{toast('草稿已保存');return state.reload()})
   }
-  const back=()=>confirmOp('撤回当前版本',context+'。'+who+' 的本稿成绩和评语将停止展示，其他稿次的发布状态不变。',
+  const back=()=>confirmOp('撤回当前版本',context+'。'+who+'。'+(effective?'撤回后恢复仍在发布的上一稿成绩与评语。没有其他已发布成绩时，本题不再显示正式成绩。':'这条记录并非当前成绩，撤回后学生看到的成绩不变。'),
     ()=>api('book/withdraw',{...identity(b),sid,confirm:true}),'确认撤回')
-  return card(panelTitle('教师批改',sent?badge('已发布 '+sent.score+' 分','good'):badge('未发布','off')),
-    h('div','paper',h('div','twoCols',
+  return card(panelTitle('教师批改',sent?badge((effective?'已发布 ':'历史发布 ')+sent.score+' 分',effective?'good':'off'):badge(withdrawn?'本稿已撤回':'本稿未发布','off')),
+    h('div','paper',h('b','',stateText),h('div','twoCols',
       h('div','scoreField',small('试算分'),h('strong','',a.score)),
-      h('label','scoreField',small('教师分'),score)),
+      h('label','scoreField',small('本稿草稿分'),score)),
     field('给学生的评语',text),suggest(b,sid,text,model),
     row(button('保存草稿',()=>save(false)),button('发布成绩',()=>save(true),'primary'),sent?button('撤回',back,'text'):null),
-    indicator,small('学生仅能看到已发布的成绩和评语。')))
+    indicator,small(withdrawn?'撤回后保留此处草稿。重新发布前，学生看不到这份草稿。':'学生只看当前成绩和评语。稿次仅供教师复核。')))
 }
 function batch(b,context,rows){
   const saved=rows.filter(x=>b.marks[x.sid]?.comment?.trim()&&!state.unsaved.has(keyOf(b,x.sid)))
@@ -179,7 +183,7 @@ function batch(b,context,rows){
       h('div','evidence',h('b','',who+' · '+mark.score+' 分'),small(r.review_code+(b.published[sid]?' · 将更新已发布成绩':'')),
         reason?h('p','examNotice',reason):null,h('p','wrap',mark.comment)))}
   })
-  editor('批量发布',[h('b','',context),tip('只发布勾选的已保存草稿。请逐一核对学生、稿次、分数和评语。'),
+  editor('批量发布',[h('b','',context),tip('只发布勾选的已保存草稿。同一学生同一题，仍在发布的最高稿次生效。请核对稿次、分数和评语。'),
     ...picks.map(x=>x.node)],async()=>{
     const ids=picks.filter(x=>x.check.checked).map(x=>x.sid)
     if(!ids.length)throw new Error('至少勾选一份草稿。')
@@ -255,10 +259,10 @@ export async function grading(k,list){
     group.replaceChildren(...visible.map(x=>{
       const {sid,r,person,scan}=x
       const mark=warning(r,scan)?['待复核','pending']:kind[r.status]
-      const sub='第 '+r.attempt_no+' 稿 · '+b.auto[sid].score+' 分'+(person.enrolled?'':' · 已调离')
+      const sub='第 '+r.attempt_no+' 稿 · 试算 '+b.auto[sid].score+' 分'+(person.enrolled?'':' · 已调离')
       const name=h('span','studentName',person.display_name,
         h('span','muted',sub,h('span','draftFlag',state.unsaved.has(keyOf(b,sid))?' · 未保存':'')),
-        small(r.review_code+' · '+(b.published[sid]?'已发布':b.marks[sid]?'已存稿':'未发布')))
+        small(r.review_code+' · '+(r.current_grade?.attempt_no===r.attempt_no?'当前生效':b.published[sid]?'历史发布':b.marks[sid]?'已存稿':'未发布')))
       const el=button([name,badge(...mark)],()=>choose(x),'studentPick')
       el.dataset.sid=sid
       return el

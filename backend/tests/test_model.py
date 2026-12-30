@@ -13,7 +13,7 @@ from backend.model import LocalModel
 from backend.modelcheck import check
 from backend.selfcheck import read
 from backend.tests.campus.conftest import School
-from backend.tests.campus.test_flow import CHEN, LI, WANG, open_book, review
+from backend.tests.campus.test_flow import CHEN, LI, WANG, open_book, review, sid_for
 
 PLAN = "/api/new/plan"
 SCAN = "/api/new/scan"
@@ -89,7 +89,7 @@ def test_campus_candidate_to_owned_receipt(local_stub, tmp_path):
             {"book": before["id"], "rev": before["rev"], "tools": ["output"], "confirmed": True},
         )
         b = scan["book"]
-        proposal = {"book": b["id"], "rev": b["rev"], "sid": sub["review_code"], "mode": "model"}
+        proposal = {"book": b["id"], "rev": b["rev"], "sid": sid_for(b, sub), "mode": "model"}
         stub.respond = lambda _: content(
             {"code": item["starter_code"].replace("> 60", ">= 60"), "reason": "覆盖边界"}
         )
@@ -109,7 +109,7 @@ def test_campus_candidate_to_owned_receipt(local_stub, tmp_path):
             "小李",
             "s > 61",
             sub["submission_id"],
-            other["review_code"],
+            sid_for(b, other),
             proposal["sid"],
             scan["report"]["token"],
             "private_evidence",

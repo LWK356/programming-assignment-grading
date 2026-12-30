@@ -1,9 +1,10 @@
-"""在仓库根目录运行 python -m backend。仅供本机教师复查和学生练习。"""
+"""默认进入校内统一登录版。旧版独立练习必须显式指定 teacher。"""
 
 import argparse
 import getpass
 import logging
 import re
+import sys
 import warnings
 from pathlib import Path
 
@@ -72,8 +73,14 @@ def parse_args(argv=None):
     return args.port, model, args.data_dir
 
 
-def main():
-    port, model, data_dir = parse_args()
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    mode = args[0].lower() if args else ""
+    if mode != "teacher":
+        from .campus.__main__ import main as campus_main
+
+        return campus_main(args[1:] if mode == "campus" else args)
+    port, model, data_dir = parse_args(args[1:])
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     logging.getLogger("edugrade").info("127.0.0.1:%d mode=%s", port, model.provider)
     if (DIST / "student.html").is_file():

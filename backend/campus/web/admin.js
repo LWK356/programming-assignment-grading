@@ -68,7 +68,7 @@ function lookup(u){
     const records=await api('admin/archive-lookups',{user_id:u.user_id,reason:reason.value,confirm:true})
     modal('已发布记录 · '+u.display_name,...(records.items.length?records.items.map(x=>card(
         h('div','pad',h('b','',x.class_label+' · '+x.code+' · '+x.score+' 分'),h('p','',x.comment),
-          small('第 '+x.attempt_no+' 稿  /  '+(x.effective?'当前成绩':'历史稿次')+'  /  '+x.suite_id+'  /  '+fmt(x.at))))):[empty('暂无可查阅的发布记录')]))
+          small(x.title+'  /  当前成绩  /  '+fmt(x.at))))):[empty('暂无可查阅的发布记录')]))
     return false
   },'确认查阅')
 }
@@ -152,7 +152,7 @@ function addMember(k,items){
   async function search(){
     const id=++turn
     choice.replaceChildren()
-    const result=await api(url('admin/users',{role:kind.value,q:q.value.trim(),status:'active',page_size:100}))
+    const result=await api(url('admin/users',{role:kind.value,q:q.value.trim(),available_for:k.class_id,page_size:100}))
     if(id!==turn)return
     for(const u of result.items){
       if(items.some(m=>m.user_id===u.user_id))continue
@@ -163,16 +163,17 @@ function addMember(k,items){
   kind.onchange=()=>search().catch(fail)
   q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search().catch(fail)}}
   editor('添加成员 · '+k.label,[field('成员类型',kind),row(q,button('查找',search,'','search')),field('选择用户',choice),
-    tip('添加成员会保留原班关系。需要调班时请从原班选择“调班”。新入班学生的旧作业由教师补派。一次显示前 100 个匹配账号。')],()=>{
+    tip('学生同一学期同一课程只能在一个教学班。已在其他班的学生请从原班调班，旧作业由新班教师补派。教师可任教多个班。一次显示前 100 个可添加账号。')],()=>{
     if(!choice.value)throw new Error('请选择一位未加入此班的用户。')
     return api('admin/classes/'+k.class_id+'/members',{user_id:choice.value,kind:kind.value})
   },'添加成员')
   search().catch(fail)
 }
 function moveMember(m,k,groups){
-  const dest=select('目标班级',groups.filter(x=>x.class_id!==k.class_id&&x.term===k.term&&x.course_id===k.course_id&&x.status==='active').map(x=>[x.class_id,x.label]))
+  const term=v=>v.normalize('NFKC').replace(/\s/g,'').toLowerCase()
+  const dest=select('目标班级',groups.filter(x=>x.class_id!==k.class_id&&term(x.term)===term(k.term)&&x.course_id===k.course_id&&x.status==='active').map(x=>[x.class_id,x.label]))
   editor('调换教学班',[nameplate(m.display_name,m.account,m.kind),small('原班级 · '+k.label),
-    field('目标班级',dest),tip('原班成绩和已发布评价保留。未完成的作业不会自动移到新班。')],()=>{
+    field('目标班级',dest),tip('原班任课教师仍可批改已交作业、回复原有求助。学生仍可查看原班已发布的成绩和评价。新班作业由新教师另行派发。')],()=>{
     if(!dest.value)throw new Error('暂无同学期可选教学班，请先新建。')
     return api('admin/class-transfers',{membership_id:m.membership_id,to_class_id:dest.value,confirm:true})
   },'确认调班')
@@ -183,7 +184,7 @@ async function classes(){
   const head=title('教学班级','按实际选课和任课关系分配教学权限。',button('新建教学班',()=>newGroup(courses),'primary','plus'))
   if(!k)return col(head,empty('先建一个教学班。'))
   const path='admin/classes/'+k.class_id
-  const members=(await api(path+'/members')).items
+  const {items:members,conflicting_student_ids:conflicts}=await api(path+'/members')
   const buttons=groups.items.map(x=>{
     const node=button('',()=>{state.classID=x.class_id;return state.reload()},'classPick '+(k.class_id===x.class_id?'chosen':''))
     node.append(h('b','',x.label),small(x.term+' · '+x.class_code+' 班'),row(small(x.teachers+' 位教师 / '+x.students+' 名学生'),
@@ -196,14 +197,15 @@ async function classes(){
     editor('修改班名',[field('班级名称',n)],()=>patch(path,{rev:k.rev,label:n.value}))
   })
   const archive=button(archived?'恢复教学班':'归档',()=>confirmOp(archived?'恢复教学班':'归档教学班',
-    archived?'恢复原有成员的教学访问权限。':'归档后，原班无法再提交作业或发布成绩。已发布评价仍保留。',
+    archived?'恢复原有成员的教学访问权限。':'归档后暂停教学访问，保留成员关系和已发布评价。如需换班，请使用调班。',
     ()=>patch(path,{rev:k.rev,status:archived?'active':'archived'})))
   return col(head,h('div','split',h('div','classList',buttons),card(
     panelTitle(k.label,rename,archive,!archived?button('添加成员',()=>addMember(k,members),'primary','plus'):null),
     h('div','inset',small(k.title+'  /  '+k.term+'  /  '+k.class_code+' 班')),
+    conflicts.length?tip('发现同课同期重复在读记录。请核对标注的学生，再结束多余的班级关系。'):null,
     table(['成员','账号','关系','加入日期','操作'],members.map(m=>[nameplate(m.display_name,'',m.kind),mono(m.account),
-      badge(m.kind==='teacher'?'任教':'在读',m.kind),small(m.started_at.slice(0,10)),row(
-        m.kind==='student'&&!archived?navBtn('调班',()=>moveMember(m,k,groups.items)):null,
+      conflicts.includes(m.user_id)?badge('重复在读','bad'):badge(m.kind==='teacher'?'任教':'在读',m.kind),small(m.started_at.slice(0,10)),row(
+        m.kind==='student'?navBtn('调班',()=>moveMember(m,k,groups.items)):null,
         navBtn(m.kind==='teacher'?'解除任课':'退班',()=>confirmOp('结束班级关系',
           '确认将 '+m.display_name+' 移出 '+k.label+'？原记录保留，下一次请求即失去该班权限。',
           ()=>patch('admin/memberships/'+m.membership_id,{confirm:true}))))]),'暂无成员，点击右上角添加。'))))
@@ -212,7 +214,7 @@ async function classes(){
 function permissions(){
   const rows=[
     ['查看课程和作业','本人已获派','任教班级','仅班级资料'],
-    ['查看原稿和成绩','仅本人','任教班级','无权'],
+    ['查看代码和成绩','本人代码、当前成绩','任教班级，含稿次','仅主管按事由查转出成绩'],
     ['批改、发布和撤回','无权','任教班级','无权'],
     ['维护账号及教学班','无权','无权','允许'],
     ['模型状态与管理日志','无权','无权','只读'],

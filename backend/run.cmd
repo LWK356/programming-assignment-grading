@@ -13,7 +13,6 @@ if /i "%~1"=="student-check" goto student
 if /i "%~1"=="student" goto openstudent
 if /i "%~1"=="classroom" goto classroom
 if /i "%~1"=="classroom-check" goto classroomcheck
-if /i "%~1"=="campus" goto campus
 if /i "%~1"=="campus-check" goto campuscheck
 if /i "%~1"=="test" goto tests
 "%PY%" -E -s -B -X utf8 -m backend %*
@@ -32,9 +31,6 @@ goto result
 goto result
 :classroomcheck
 "%PY%" -E -s -B -X utf8 -m backend.classroom.check
-goto result
-:campus
-"%PY%" -E -s -B -X utf8 -m backend.campus %2 %3 %4 %5 %6 %7 %8 %9
 goto result
 :campuscheck
 "%PY%" -E -s -B -X utf8 -m backend.campus.check

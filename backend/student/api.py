@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.security import APIKeyCookie
 
 from ..classroom.cookies import cookie_name
-from . import inbox, learning, records, schemas, submissions, support
+from . import inbox, learning, records, schemas, submissions, support, visibility
 from .errors import Fault
 from .evaluator import trial
 from .store import Session, Store, csrf, login_required
@@ -64,13 +64,18 @@ def invalid(request: Request, exc: RequestValidationError):
     return Fault(422, "INVALID_REQUEST", "请求字段不符合约定，请检查后重试。", field).response()
 
 
-def router(store: Store) -> APIRouter:
+def router(store: Store, *, campus: bool = False) -> APIRouter:
     routes = APIRouter(prefix=PREFIX, tags=["学生练习"], responses=ERRORS)
+    submission_schema = visibility.CampusSubmission if campus else schemas.StudentSubmission
+    mailbox = visibility if campus else inbox
+    view = visibility if campus else records
 
     scheme = APIKeyCookie(
         name=store.cookie_name,
         auto_error=False,
-        description="由练习会话签发。浏览器自动管理，多课堂时名称可能带课堂后缀。",
+        description="由校内登录签发，浏览器自动管理。"
+        if campus
+        else "由练习会话签发。浏览器自动管理，多课堂时名称可能带课堂后缀。",
     )
 
     # 端点依赖 session_value 解析带后缀的 Cookie。OpenAPI 仍公布原协议名称。
@@ -108,17 +113,21 @@ def router(store: Store) -> APIRouter:
 
     Writer = Annotated[Session, Depends(write_session)]
 
-    @routes.get("/me/inbox", response_model=schemas.Inbox, summary="我的教师反馈与当前成绩")
+    @routes.get(
+        "/me/inbox",
+        response_model=visibility.CampusInbox if campus else schemas.Inbox,
+        summary="我的教师反馈与当前成绩",
+    )
     def feedback(cookie: Cookie):
         with store.use(Session(cookie or "")) as work:
-            return inbox.inbox(work)
+            return mailbox.inbox(work)
 
     @routes.post(
-        "/me/inbox/{decision_id}/read", response_model=schemas.Receipt, summary="标记这一版已读"
+        "/me/inbox/{decision_id}/read", response_model=schemas.Receipt, summary="标记这条消息已读"
     )
     def read_feedback(decision_id: schemas.Identifier, _body: schemas.Empty, session: Writer):
         with store.use(session, write=True) as work:
-            return inbox.mark_read(work, decision_id)
+            return mailbox.mark_read(work, decision_id)
 
     @routes.post(
         "/practice/session", response_model=schemas.Profile, summary="创建或恢复本机练习身份"
@@ -200,13 +209,13 @@ def router(store: Store) -> APIRouter:
 
             receipt = work.once(key, f"{kind}/{target}", fields, apply)
             if work.classroom and kind == "submit":
-                return records.detail(work, receipt["submission_id"])
+                return view.detail(work, receipt["submission_id"])
             return receipt
 
     @routes.post(
         "/items/{item_id}/submissions",
         status_code=201,
-        response_model=schemas.StudentSubmission,
+        response_model=submission_schema,
         response_model_exclude_unset=True,
         summary="08 正式提交一次",
     )
@@ -216,7 +225,9 @@ def router(store: Store) -> APIRouter:
         )
 
     @routes.get(
-        "/items/{item_id}/submissions", response_model=schemas.SubmissionPage, summary="09 本人历史"
+        "/items/{item_id}/submissions",
+        response_model=visibility.CampusPage if campus else schemas.SubmissionPage,
+        summary="09 本人历史",
     )
     def history(
         item_id: schemas.Identifier,
@@ -225,17 +236,17 @@ def router(store: Store) -> APIRouter:
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
     ):
         with store.use(Session(cookie or "")) as work:
-            return records.page(work, item_id, cursor, limit)
+            return view.page(work, item_id, cursor, limit)
 
     @routes.get(
         "/submissions/{submission_id}",
-        response_model=schemas.StudentSubmission,
+        response_model=submission_schema,
         response_model_exclude_unset=True,
-        summary="10 回看指定版本",
+        summary="10 回看本人的代码和试算结果",
     )
     def detail(submission_id: schemas.Identifier, cookie: Cookie):
         with store.use(Session(cookie or "")) as work:
-            return records.detail(work, submission_id)
+            return view.detail(work, submission_id)
 
     if store.classroom:
 

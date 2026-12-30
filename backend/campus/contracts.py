@@ -186,6 +186,9 @@ class Membership(Strict):
 
 class Members(Strict):
     items: list[Membership]
+    conflicting_student_ids: list[Id] = Field(
+        description="仅管理员可见，旧库中同课同期重复在读的学生，需逐一核对"
+    )
 
 
 class MemberAdd(Strict):
@@ -240,12 +243,7 @@ class Published(Strict):
     title: str
     item_id: Id
     code: str
-    submission_id: Id
-    decision_id: Id
-    suite_id: Id
-    attempt_no: int
-    version: int
-    effective: bool
+    effective: Literal[True]
     score: int | float
     comment: str
     at: str

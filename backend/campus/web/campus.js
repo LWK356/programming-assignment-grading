@@ -40,7 +40,7 @@ function login(message=''){
   root.replaceChildren(h('main','loginWrap',h('section','cover',brand(),
     h('div','intro',h('h1','','每一次练习，',h('br'),'都有迹可循。'),
     h('p','','从代码提交、教师复核到学习反馈，',h('br'),'让每一份作业都有清楚的记录。')),art,
-    h('div','coverFoot',checks('本机联调'),h('span','','校园版  /  0.5'))),h('div','loginRight',form)))
+    h('div','coverFoot',checks('本机联调'),h('span','','校园版  /  0.6'))),h('div','loginRight',form)))
   form.addEventListener('submit',async e=>{
     e.preventDefault()
     if(submit.disabled)return

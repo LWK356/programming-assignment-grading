@@ -95,7 +95,7 @@ def test_distinct_assignment_items_and_multi_item(school):
     )
     nxt = w.item()
     assert nxt["item_id"] != old["item_id"] and nxt["code"] == old["code"]
-    assert w.put(nxt)["attempt_no"] == 1
+    assert w.put(nxt)["item_id"] == nxt["item_id"]
     assert (
         t.get("teacher/follow-up?class_id=K1")["questions"][0]["submission_id"]
         == sub["submission_id"]
@@ -145,7 +145,8 @@ def test_school_exit_filters_one_student_from_mixed_book(school):
     assert t.post("book/list")["books"][0]["n"] == 1
     assert "教师评语0" not in t.post("book/csv", {"book": book})["csv"]
     t.post("book/release", dict(batch, rev=b["rev"]), 404)
-    assert li.get("v1/me/archive")["items"][0]["version"] == 1
+    assert result["published"][sids[1]]["version"] == 1
+    assert "version" not in li.get("v1/me/archive")["items"][0]
 
 
 def test_retry_and_old_tab(school):

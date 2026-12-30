@@ -1,6 +1,6 @@
 // 个人记录只来自受当前账号限制的 v1 路由。自述审核走教师接口，和程序验算分开。
 import {api,action,state,h,button,row,col,card,small,panelTitle,badge,editor,field,input,
-  select,table,modal,tip,confirmOp,empty,grid} from './ui.js'
+  select,table,modal,tip,confirmOp,empty,grid,fmt} from './ui.js'
 
 const explanationsState={pending:'待教师确认',confirmed:'教师已确认',revoked:'已撤销确认',none:'尚未提交'}
 const progressLabel={not_started:'未开始',attempted:'已尝试',passed:'已通过',unavailable:'暂无可用追问',disabled:'未开放'}
@@ -23,9 +23,9 @@ export async function historyView(x,latest){
   for(let i=0;i<Math.max(before.length,after.length);i++){
     if(before[i]!==after[i])changes.push([i+1,h('code','',before[i]??'—'),h('code','',after[i]??'—')])
   }
-  modal('第 '+x.attempt_no+' 稿 · '+x.suite_id,
+  modal('我的代码 · '+fmt(x.submitted_at)+' · 测试 '+x.suite_id,
     small('原测 '+x.passed_count+' / '+x.total_count+' · 试算 '+x.provisional_score+' 分'),code(entry.source),
-    latest.submission_id!==x.submission_id?table(['行','本稿','最新稿'],changes,'与最新稿代码相同'):null,
+    latest.submission_id!==x.submission_id?table(['行','当时的代码','最近提交的代码'],changes,'两次提交的代码相同'):null,
     table(['公开输入','预期','实际'],entry.public_results.map(y=>[JSON.stringify(y.input),y.expected,y.actual])))
 }
 export async function hints(current,item){
@@ -94,7 +94,7 @@ export async function learning(rid,work,current){
   const jump=()=>{state.itemID=info.variant_item_id;state.reload()}
   const attempts=info.attempts.slice().reverse().map(x=>[attemptName[x.kind],
     x.input?JSON.stringify(x.input):'—',x.old_actual,x.observed?.actual,verdict[x.verdict]])
-  return card(panelTitle('学习记录',small('第 '+current.attempt_no+' 稿 · 对照'+(info.old_submission_id?'上次未通过的原稿':'题目初始代码'))),
+  return card(panelTitle('学习记录',small('对照'+(info.old_submission_id?'上次未通过的代码':'题目初始代码'))),
     h('div','pad col',row(steps.map(([name,v])=>badge(name+' · '+progressLabel[v],v==='passed'?'good':'sky'))),
       open?attemptForm(info):null,
       attempts.length?h('details','',h('summary','','作答记录 · '+attempts[0][4]),
