@@ -1,14 +1,23 @@
 # EduGrade 三端账号、教师成绩册与学生练习 · Team83 赛前联调
 
-**三端统一登录版 0.6 为主入口。** 赛前集成分支 `feat/backend-integration-83`。只有源码时先按[准备环境](#只有源码时准备环境)建立 Python 3.12 虚拟环境。在仓库根目录运行 `.\backend\run.cmd campus-check` 自检，再执行 `.\backend\run.cmd` 或 `python -m backend`。原命令 `.\backend\run.cmd campus` 和 `python -m backend.campus` 继续可用。默认 `http://127.0.0.1:6010/`，以终端为准。首次启动在本机设置 `admin01` 演示密码，登录后给师生分别设置密码。只用虚构账号，数据保存在独立 SQLite 库。
+**三端统一登录版 0.6 为主入口。** 赛前分支 `feat/backend-integration-83`。先按[准备环境](#只有源码时准备环境)安装 Python 3.12 依赖。在仓库根目录运行 `.\backend\run.cmd campus-check`，再按下面选择一种方式。默认地址为 `http://127.0.0.1:6010/`，以终端为准。
+
+| 用途 | Windows 命令 | 数据与登录 |
+| --- | --- | --- |
+| 日常开发 | `.\backend\run.cmd` | 首次为 `admin01` 设置密码，再登录给虚构师生设置密码。沿用 `backend/private/campus/campus.sqlite3`。 |
+| 合并演示 | `.\backend\run.cmd --demo` | 首次自动生成 6 个虚构账号各自的随机密码。仅写入独立的 `backend/private/campus/demo/`，再次启动保留原库和已改密码。 |
+
+演示时在本机打开 `backend/private/campus/demo/demo-accounts.txt` 查看初始密码。用学生 `202311012116` 提交 Q01，再用教师 `T10001` 进入 Python 一班批改。演示库同样要登录。初始密码文件是明文，仅限本机，切勿分享、截图或打包。需要全新演示时加 `--data-dir backend/private/rehearsal2`，会在该目录下另建 `demo/`。Linux 用 `sh backend/run.sh --demo`。也可用 `python -m backend --demo`。
+
+**队长合并时**，保留 `backend/` 和 `frontend/` 同级。将同一次可信构建的 `campus.html` 和 `assets/` 放在 `frontend/dist/`，启动后 `/` 和 `/campus.html` 共用 React 与本机 API，无需另开 Vite。也可加 `--frontend-dist "构建目录"` 指向别处。默认目录没有校园入口时用内置页，显式指定的目录缺件会报错。数据目录请放在静态资源之外。模型默认关闭，接入点见[模型联验](docs/模型联验.md)。
 
 **从 0.5 更新的同学请先替换 Mock 和接口类型。** 同学期同门课学生只进一个班。转班后原班在任教师能处理原作业、原求助。两题交一题算已提交，交齐另计。学生看到每题当前正式成绩和评语，稿次只供教师复核。撤回第二稿 95 分后，仍在发布的第一稿 82 分恢复。详见[0.6 联调变化](docs/三端统一登录与管理员联调.md#06-与旧版的差异)。
 
 | 你要联调什么 | 入口及边界 |
 | --- | --- |
 | 一个账号进入对应工作台 | [三端手册](docs/三端统一登录与管理员联调.md) · [数据关系](docs/账号与教学班数据库设计.md) · [完整协议](docs/openapi.json) · [脱敏样例](docs/mock.json) |
-| 教师复核班级原稿 | [质检与发布](docs/校园版教师质检与发布.md)。教师登录后从任教班进入，查看满分补测、复验、试改、写评语和发布。内置页面在 `backend/campus/web`，独立于团队 React。 |
-| 教师导入样例 | 校园版登录后可调用 `/api/tasks` 和 `/api/new/*`。仅演练，不写入班级。彭帅现有未适配的页面请继续连下方独立服务。 |
+| 教师复核班级原稿 | [质检与发布](docs/校园版教师质检与发布.md)。教师登录后从任教班进入，查看满分补测、复验、试改、写评语和发布。 |
+| 教师导入样例 | 校园版教师登录后可调用 `/api/tasks` 和 `/api/new/*`。仅演练，不写入班级。 |
 | 连接本机推理 | 默认只用规则。已配置本机模型时才用 `python -m backend.campus --model 本机模型别名 --model-port 30000 --timeout 120`。仅允许回环地址，教师可选择规则或手动试改。 |
 
 账号版、旧课堂和独立服务各用自己的身份规则与数据。旧版不提供校园权限。下面保留历史联调步骤，默认联调从上表开始。
@@ -96,7 +105,7 @@ sh backend/run.sh campus-check
 sh backend/run.sh
 ```
 
-仅运行时可安装 `requirements.txt`。需要在断网环境从源码准备依赖时，在**相同系统、架构、Python 版本**的联网准备机上先下载匹配的包。
+`requirements.txt` 足够启动、自检和模型联验。跑 pytest 和 Ruff 才需要 `requirements-dev.txt`。需要在断网环境从源码准备依赖时，在**相同系统、架构、Python 版本**的联网准备机上先下载匹配的包。
 
 ```bash
 python3.12 -m pip download --only-binary=:all: -r backend/requirements-dev.txt -d wheelhouse

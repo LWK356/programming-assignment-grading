@@ -1,5 +1,6 @@
 """账号模式只打开独立的 campus.sqlite3，不升级既有课堂库。"""
 
+import os
 import secrets
 import sqlite3
 from contextlib import closing, contextmanager
@@ -17,6 +18,11 @@ from .directory import Context, group
 from .security import Attempts, check_token, current, password_hash
 
 HERE = Path(__file__).parent
+DEMO_FILE = "demo-accounts.txt"
+
+
+def campus_dir(root: Path, demo_logins: bool) -> Path:
+    return root / "demo" if demo_logins else root
 
 
 def assign(ctx, aid, uid):
@@ -117,8 +123,20 @@ class CampusWork(Work):
 
 
 class CampusStore(Store):
-    def __init__(self, directory: Path, *, clock=now_local, initial_password=None, demo=True):
-        super().__init__(directory / "campus.sqlite3", clock, classroom=True)
+    def __init__(
+        self,
+        directory: Path,
+        *,
+        clock=now_local,
+        initial_password=None,
+        demo=True,
+        demo_logins=False,
+    ):
+        if demo_logins and (not demo or initial_password is not None):
+            raise ValueError("独立演示库只使用自动生成的虚构账号。")
+        super().__init__(
+            campus_dir(directory, demo_logins) / "campus.sqlite3", clock, classroom=True
+        )
         self.attempts = Attempts()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path, timeout=4)) as db, db:
@@ -129,7 +147,7 @@ class CampusStore(Store):
             }
             if objects and "campus_meta" not in objects:
                 raise ValueError("目录中已有其他格式的库，拒绝改写。请换用空目录。")
-            if not objects and not initial_password:
+            if not objects and not (initial_password or demo_logins):
                 raise ValueError("首次启动需要设置管理员密码。")
             if not objects:
                 sql = "\n".join(
@@ -138,7 +156,7 @@ class CampusStore(Store):
                 )
                 db.executescript("BEGIN IMMEDIATE;\n" + sql)
                 if not db.execute("SELECT 1 FROM campus_meta").fetchone():
-                    self._bootstrap(db, initial_password, demo)
+                    self._bootstrap(db, initial_password, demo, demo_logins)
             meta = db.execute("SELECT scope,schema_version FROM campus_meta WHERE id=1").fetchone()
             if not meta or meta["schema_version"] != 1:
                 raise ValueError("账号库版本不匹配，原库未修改。")
@@ -149,7 +167,17 @@ class CampusStore(Store):
         if not self.ready or not self.path.is_file():
             raise RuntimeError("账号库不可用，请先恢复服务")
 
-    def _bootstrap(self, db, initial_password, demo):
+    def _bootstrap(self, db, initial_password, demo, demo_logins):
+        # 仅在新库的初始化事务内执行。复用数据库时不重设口令、不补写名单。
+        accounts = []
+
+        def credential(account):
+            if demo_logins:
+                password = secrets.token_urlsafe(15)
+                accounts.append(f"{account}\t{password}\n")
+                return password_hash(password, account)
+            return password_hash(initial_password, account) if account == "admin01" else None
+
         now = self.clock().isoformat(timespec="seconds")
         db.execute("INSERT INTO campus_meta VALUES(1,1,?)", (secrets.token_hex(8),))
         db.execute("INSERT INTO courses VALUES('C1','PY101','Python 程序设计')")
@@ -157,7 +185,7 @@ class CampusStore(Store):
         db.execute(
             """INSERT INTO users(user_id,account,display_name,role,password_hash,privileged)
             VALUES(?,'admin01','教务管理员','admin',?,1)""",
-            (admin_id, password_hash(initial_password, "admin01")),
+            (admin_id, credential("admin01")),
         )
         db.execute("INSERT INTO account_history VALUES('admin01',?)", (admin_id,))
         ctx = Context(db, now)
@@ -186,11 +214,21 @@ class CampusStore(Store):
                     administrative_class="计科一班" if kid == "K1" else "计科二班",
                 )
             obj = ctx.create_user(
-                c.UserCreate(account=account, display_name=display, role=kind, profile=profile)
+                c.UserCreate(account=account, display_name=display, role=kind, profile=profile),
+                password_hash=credential(account),
             )
             ctx.add(kid, obj.user_id, kind)
         for kid in ("K1", "K2"):
             issue(ctx, kid, "条件与循环 · 统计及格人数", "A3", 10, 30)
+        if demo_logins:
+            path = self.path.with_name(DEMO_FILE)
+            try:
+                with open(
+                    path, "x", encoding="utf-8", opener=lambda p, flags: os.open(p, flags, 0o600)
+                ) as out:
+                    out.writelines(accounts)
+            except FileExistsError as exc:
+                raise ValueError("已有演示口令文件，拒绝覆盖。请用新的 --data-dir。") from exc
 
     @contextmanager
     def use(self, session, *, write=False, check_csrf=False):

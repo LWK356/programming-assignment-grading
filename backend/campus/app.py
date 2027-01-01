@@ -8,9 +8,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException
+from starlette.staticfiles import StaticFiles
 
 from ..boundary import LocalBoundary
 from ..model import LocalModel, ModelError
+from ..pages import campus_page
 from ..provider import TeacherModel
 from ..review import ExpiredReport, ReviewBusy, ReviewService
 from ..student import api as student
@@ -18,7 +20,7 @@ from ..student.errors import Fault
 from ..student.schemas import ErrorBody
 from ..student.store import now_local
 from . import admin, auth, gradebook, inspection, teaching
-from .store import CampusStore
+from .store import CampusStore, campus_dir
 
 STATIC = Path(__file__).parent / "web"
 ERRORS = {code: {"model": ErrorBody} for code in (400, 401, 403, 404, 409, 413, 422, 429, 500, 503)}
@@ -45,11 +47,24 @@ def create_app(
     initial_password=None,
     clock=now_local,
     demo=True,
+    demo_logins: bool = False,
+    frontend_dist: Path | None = None,
     model: LocalModel | None = None,
 ):
     if model is not None and not isinstance(model, LocalModel):
         raise ValueError("校园版只支持本机规则与本机 SGLang")
-    store = CampusStore(directory, clock=clock, initial_password=initial_password, demo=demo)
+    page = campus_page(frontend_dist)
+    if page and campus_dir(directory, demo_logins).resolve().is_relative_to(
+        (page.parent / "assets").resolve()
+    ):
+        raise ValueError("请将 --data-dir 设在公开的前端资源目录之外。")
+    store = CampusStore(
+        directory,
+        clock=clock,
+        initial_password=initial_password,
+        demo=demo,
+        demo_logins=demo_logins,
+    )
     app = FastAPI(
         title="EduGrade · 统一登录与教学班",
         version="0.6.0",
@@ -83,9 +98,15 @@ def create_app(
     def health():
         return {"app": "EduGrade-Campus", "ok": True}
 
+    # 只挂校园入口和编译资源。旧教师页、练习页与本地数据目录不属于这个站点。
+    app.state.campus_page = page
+    if page:
+        app.mount("/assets", StaticFiles(directory=page.parent / "assets"), name="campus-assets")
+
+    @app.get("/campus.html", include_in_schema=False)
     @app.get("/", include_in_schema=False)
     def panel():
-        return FileResponse(STATIC / "index.html")
+        return FileResponse(page or STATIC / "index.html", media_type="text/html")
 
     @app.get("/ui/{asset}", include_in_schema=False)
     def file(asset: str):

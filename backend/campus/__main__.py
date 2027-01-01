@@ -14,12 +14,17 @@ from ..model import LocalModel
 from ..student.errors import Fault
 from ..student.launch import HOST, open_when_ready, reserve
 from .app import create_app
+from .store import DEMO_FILE, campus_dir
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="EduGrade · 校内账号联调（本机虚构数据）")
     parser.add_argument("--port", type=int, default=6010)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA / "campus")
+    parser.add_argument(
+        "--demo", action="store_true", help="用独立的 demo/ 子目录，首次自动初始化虚构师生"
+    )
+    parser.add_argument("--frontend-dist", type=Path, help="指定含 campus.html 的前端构建目录")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--model", default="", help="本机 SGLang 模型别名。留空只用规则")
     parser.add_argument("--model-port", type=int, default=30000, help="只连接本机回环地址")
@@ -32,12 +37,13 @@ def main(argv=None):
     except ValueError as exc:
         parser.error(str(exc))
     logging.basicConfig(level=logging.WARNING)
-    database = args.data_dir / "campus.sqlite3"
+    directory = campus_dir(args.data_dir, args.demo)
+    database = directory / "campus.sqlite3"
     first = not database.exists() or database.stat().st_size == 0
     print("EduGrade  ·  统一登录与教务管理     本机联调  /  虚构账号")
-    print("主管账号 admin01     数据目录", args.data_dir.resolve())
+    print("主管账号 admin01     数据目录", directory.resolve())
     print("教师质检", f"本机 SGLang · {model.name}（待验证）" if model.name else "本机规则")
-    if first:
+    if first and not args.demo:
         print("第一次启动，请为 admin01 自行设置演示密码。不要使用真实密码。输入时屏幕不显示字符。")
         while True:
             secret = getpass("新密码（10 到 128 个字符） > ")
@@ -50,8 +56,14 @@ def main(argv=None):
     else:
         secret = None
     try:
-        app = create_app(args.data_dir, initial_password=secret, model=model)
-    except (Fault, ValueError) as exc:
+        app = create_app(
+            args.data_dir,
+            initial_password=secret,
+            demo_logins=args.demo,
+            frontend_dist=args.frontend_dist,
+            model=model,
+        )
+    except (Fault, ValueError, OSError) as exc:
         parser.error(str(exc))
     del secret
     with socket.socket() as sock:
@@ -68,8 +80,13 @@ def main(argv=None):
             log_level="warning",
         )
         server = uvicorn.Server(config)
+        print("校园页面", "React" if app.state.campus_page else "内置联调页")
+        if args.demo:
+            print("独立演示库 · 各账号初始口令仅在首次创建时写入", directory.resolve() / DEMO_FILE)
+        elif first:
+            print("首次使用先在用户列表为演示师生分别设置密码。")
         print("浏览器打开", url, flush=True)
-        print("首次使用先在用户列表为演示师生分别设置密码。关闭服务按 Ctrl+C。", flush=True)
+        print("关闭服务按 Ctrl+C。", flush=True)
         if not args.no_browser:
             threading.Thread(target=open_when_ready, args=(server, url), daemon=True).start()
         server.run(sockets=[sock])

@@ -1,48 +1,59 @@
 """手动执行的本机模型联验。普通启动、自检和测试均不从这里连接实际模型。"""
 
 import argparse
-import http.client
+import getpass
 import json
 import time
+import warnings
 from pathlib import Path
+
+import httpx
 
 from .codec import decode
 from .selfcheck import read
 
 
-def check(port: int) -> dict:
-    # 只向本机已启动的业务服务发送合成题，绝不自行配置外部推理地址。
+def check(port: int, *, teacher=None, password=None) -> dict:
+    # 仅使用本机端口。凭据只交给校园登录接口，报告不保存会话或请求体。
+    with httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as client:
+        return _exercise(client, teacher, password)
+
+
+def _exercise(client, teacher, password):
     record = {"source": "local-http", "real_weights_verified": False, "steps": [], "ok": False}
 
     def request(path, body=None):
         timeout = {
-            "/api/tasks": 8,
             "/api/new/plan": 310,
             "/api/new/scan": 90,
             "/api/new/repair": 1000,
-        }
-        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout[path])
-        method = "GET" if body is None else "POST"
-        data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
+        }.get(path, 8)
         start = time.monotonic()
-        try:
-            conn.request(method, path, data, {"Content-Type": "application/json"})
-            response = conn.getresponse()
-            record["steps"].append(
-                {
-                    "path": path,
-                    "http": response.status,
-                    "ms": round((time.monotonic() - start) * 1000),
-                }
-            )
-            if response.status != 200:
-                raise ValueError("请求失败")
-            return decode(response.read(1_000_000))
-        finally:
-            conn.close()
+        method = "GET" if body is None else "POST"
+        response = client.request(method, path, json=body, timeout=timeout)
+        record["steps"].append(
+            {
+                "path": path,
+                "http": response.status_code,
+                "ms": round((time.monotonic() - start) * 1000),
+            }
+        )
+        response.raise_for_status()
+        return decode(response.content)
 
     phase = "模型状态"
     try:
+        if teacher is not None:
+            phase = "校园教师登录"
+            if request("/healthz")["app"] != "EduGrade-Campus":
+                record["stop"] = "请指定校园版端口，未发送登录信息"
+                return record
+            user = request("/api/auth/login", {"account": teacher, "password": password})
+            client.headers["X-CSRF-Token"] = user["csrf_token"]
+            if user["role"] != "teacher":
+                record["stop"] = "请使用教师账号联验"
+                return record
+            phase = "模型状态"
         status = request("/api/tasks")["model"]
         if status["ok"] is not True:
             record["stop"] = "模型未启用或启动时指定的别名未就绪"
@@ -71,22 +82,43 @@ def check(port: int) -> dict:
         )
         if not record["ok"]:
             record["stop"] = "本次候选未通过。请在页面查看可见证据和结论"
-    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, RecursionError):
-        record["stop"] = phase + "未完成。请检查端口、接口和对应服务的脱敏日志"
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, RecursionError):
+        if not teacher and record["steps"] and record["steps"][-1]["http"] == 401:
+            record["stop"] = "校园版需要登录，请加 --teacher 教师账号"
+        else:
+            record["stop"] = phase + "未完成。请检查端口、接口和对应服务的脱敏日志"
+    finally:
+        if "X-CSRF-Token" in client.headers:
+            try:
+                request("/api/auth/logout", {})
+            except (httpx.HTTPError, ValueError):
+                record["ok"] = False
+                record["stop"] = "未确认联验会话已退出，请检查校园服务"
     return record
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=6006, help="本机 FastAPI 端口，默认 6006")
+    parser.add_argument("--teacher", help="校园版教师账号，密码通过终端隐藏输入")
+    parser.add_argument("--port", type=int, help="校园版默认 6010，独立演练默认 6006")
     parser.add_argument("--save", type=Path, help="可选，保存到一个新 JSON 文件")
     args = parser.parse_args()
+    if args.port is None:
+        args.port = 6010 if args.teacher else 6006
     if not 1 <= args.port <= 65535:
         parser.error("请指定有效的业务服务端口")
     if args.save and args.save.exists():
         parser.error("记录文件已经存在，请换一个新文件名")
     print("合成题联验。在线时会请求模型。结果只证明接口和复验行为，真实权重仍需现场核对。")
-    record = check(args.port)
+    password = None
+    if args.teacher:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", getpass.GetPassWarning)
+                password = getpass.getpass("教师演示密码 > ")
+        except (EOFError, getpass.GetPassWarning):
+            parser.error("请在支持隐藏输入的终端运行校园联验")
+    record = check(args.port, teacher=args.teacher, password=password)
     raw = json.dumps(record, ensure_ascii=False, indent=2)
     print(raw)
     if args.save:

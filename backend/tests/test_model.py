@@ -100,6 +100,8 @@ def test_campus_candidate_to_owned_receipt(local_stub, tmp_path):
         stub.respond = lambda _: content({"feedback": "请先预测边界值对应的输出。"})
         draft = t.post("book/suggest", proposal)
         assert draft["text"] == "请先预测边界值对应的输出。"
+        feedback = json.loads(stub.calls[-1][1]["messages"][1]["content"])
+        assert feedback["probe_status"] == "not_run" and feedback["review_required"] is False
         payload = json.dumps(stub.calls, ensure_ascii=False)
         for value in (
             WANG,
@@ -125,6 +127,37 @@ def test_campus_candidate_to_owned_receipt(local_stub, tmp_path):
         assert len(receipt) == 1 and receipt[0]["score"] == 84
         assert receipt[0]["comment"] == chosen["comment"] and not li.get("v1/me/archive")["items"]
         assert school.admin.get("admin/model/metrics")["valid_responses"] == len(stub.calls) - 1
+
+
+def test_campus_feedback_before_scan(local_stub, tmp_path):
+    """两份同为 5/5 的原稿，评语能辨别补测状态，不能拿到教师私有反例。"""
+    local_stub.respond = lambda _: content({"feedback": "请再想想边界。"})
+    with contextlib.ExitStack() as stack:
+        school = School(tmp_path / "campus", stack, model=local_stub.config)
+        w, li, teacher = (school.user(n) for n in (WANG, LI, CHEN))
+        item = w.item()
+        flag = w.put(item, item["starter_code"].replace("> 60", "% 100 >= 60"))
+        clear = li.put(li.item(), item["starter_code"].replace("> 60", ">= 60"))
+        b = open_book(teacher)
+        assert b["reviews"][sid_for(b, flag)]["probe"]["input"] == [100]
+        for sub, state in [(flag, "conflict"), (clear, "clear")]:
+            teacher.post(
+                "book/suggest",
+                {"book": b["id"], "rev": b["rev"], "sid": sid_for(b, sub), "mode": "model"},
+            )
+            user = json.loads(local_stub.calls[-1][1]["messages"][1]["content"])
+            assert user == {
+                "prompt": b["task"]["prompt"],
+                "rubric": b["task"]["rubric"],
+                "function": "count_pass",
+                "code": sub["source"],
+                "passed": 5,
+                "total": 5,
+                "visible_evidence": [],
+                "review_required": state == "conflict",
+                "probe_status": state,
+            }
+        assert not open_book(teacher)["marks"]
 
 
 def test_exact_two_round_replay(local_stub, batch, expected):
@@ -326,6 +359,35 @@ def test_model_check_service_is_off_by_default(api):
     result = check(api.base_url.port)
     assert not result["ok"]
     assert len(result["steps"]) == 1 and result["steps"][0]["path"] == "/api/tasks"
+
+
+def test_model_check_wrong_service_stops_before_login(api):
+    result = check(api.base_url.port, teacher=CHEN, password="unused")
+    assert not result["ok"]
+    assert [step["path"] for step in result["steps"]] == ["/healthz"]
+
+
+def test_model_check_campus_requires_teacher_and_logs_out(local_stub, tmp_path, expected):
+    local_stub.respond = lambda req: expected(
+        "upstream-turn2-result" if "seed" in req else "upstream-plan-result"
+    )
+    with contextlib.ExitStack() as stack:
+        school = School(tmp_path / "campus", stack, model=local_stub.config)
+        teacher = school.user(CHEN)
+        school.user(WANG)
+        port = teacher.http.base_url.port
+        assert "--teacher" in check(port)["stop"]
+        student = check(port, teacher=WANG, password=school.credentials[WANG])
+        assert not student["ok"] and student["steps"][-1]["path"] == "/api/auth/logout"
+        assert not local_stub.calls
+        for status in (200, 503):
+            local_stub.http_status = status
+            result = check(port, teacher=CHEN, password=school.credentials[CHEN])
+            assert result["ok"] == (status == 200)
+            assert result["steps"][-1]["path"] == "/api/auth/logout"
+            assert result["steps"][-1]["http"] == 200
+            assert all(k not in str(result) for k in (CHEN, school.credentials[CHEN], "csrf_token"))
+        assert not teacher.post("book/list")["books"]
 
 
 def test_model_check_uses_only_synthetic_data(local_stub, expected):
