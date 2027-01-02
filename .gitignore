@@ -1,0 +1,13 @@
+/data/
+/rehearsal*/
+/.venv/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.sqlite3*
+*.pyc
+*.log
+.env
+/reports/
+/.dev/

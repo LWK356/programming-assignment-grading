@@ -1,0 +1,21 @@
+{
+  "title": "传感器连续报警",
+  "function": "longest_alarm",
+  "prompt": "输入测量值列表 readings 和阈值 limit。返回连续达到或超过阈值的最长段长度。空列表返回 0。",
+  "rubric": "必须使用显式 for 循环。不得修改输入列表。代码可读性由教师评阅。",
+  "domain": [
+    {"type":"int[]","min":0,"max":9,"minLen":0,"maxLen":10},
+    {"type":"int","min":1,"max":8}
+  ],
+  "tests": [
+    {"args":[[1,4,2],3],"expected":1},
+    {"args":[[5,7,8],4],"expected":3}
+  ],
+  "reference": "def longest_alarm(readings, limit):\n    best = streak = 0\n    for x in readings:\n        streak = streak + 1 if x >= limit else 0\n        best = max(best, streak)\n    return best",
+  "students": {
+    "A01": "def longest_alarm(readings, limit):\n    best = cur = 0\n    for v in readings:\n        cur = cur + 1 if v > limit else 0\n        best = max(best, cur)\n    return best",
+    "A02": "def longest_alarm(readings, limit):\n    count = 0\n    for v in readings:\n        if v >= limit:\n            count += 1\n    return count",
+    "A03": "def longest_alarm(readings, limit):\n    longest = count = 0\n    for v in readings:\n        if v >= limit:\n            count += 1\n            longest = max(count, longest)\n        else:\n            count = 0\n    return longest",
+    "A04": "def longest_alarm(readings, limit):\n    readings.reverse()\n    count = longest = 0\n    for v in readings:\n        count = count + 1 if v >= limit else 0\n        longest = max(count, longest)\n    return longest"
+  }
+}

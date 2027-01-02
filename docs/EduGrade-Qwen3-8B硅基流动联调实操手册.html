@@ -1,0 +1,788 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EduGrade · Qwen3-8B 硅基流动联调实操手册</title><style>@page{size:A4;margin:0}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#eef2f9;font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#172d4e;line-height:1.72;font-size:15px;print-color-adjust:exact;-webkit-print-color-adjust:exact}section{width:210mm;min-height:296.8mm;position:relative;padding:37px 49px 84px;margin:16px auto;background:white;break-after:page}section:last-child{break-after:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#5b708f;font-size:12.8px;letter-spacing:.04em}header{border-bottom:1px solid #dce5f2;padding-bottom:14px}header b{font-size:19.5px;color:#1d4dde;letter-spacing:-.03em}header i{font-size:13px;color:white;background:#1d4dde;padding:4px 6px;letter-spacing:-.07em;margin-right:7px;border-radius:7px;font-style:normal;vertical-align:3px}header aside{display:flex;align-items:center;gap:12px}header span{color:#08756b;font-size:12px;background:#e2f7f4;letter-spacing:.07em;border-radius:5px;padding:3px 9px;font-weight:700}
+footer{position:absolute;bottom:27px;left:49px;right:49px;padding-top:11px;border-top:1px solid #dce5f2;font-size:11.8px}footer a,header a{text-decoration:none}footer strong{color:#284cb0;font-variant-numeric:tabular-nums}
+h1,h3,p,pre,ul,ol,blockquote{margin:0}h1{margin:19px 0 13px;color:#0f2951;font-size:29px;line-height:1.32;letter-spacing:-.025em}h1 span{display:inline-block;font-size:17px;font-weight:600;color:#345de3;vertical-align:3px;margin-right:15px;font-variant-numeric:tabular-nums}h3{font-size:1.23em;color:#143565;margin:1.12em 0 .45em;line-height:1.43}p+p{margin-top:.72em}a{color:#1449c6;text-decoration:underline;text-underline-offset:3px}strong{color:#102f61}code,pre{font-family:Consolas,'Liberation Mono','Noto Sans CJK SC',monospace;font-size:.945em;line-height:1.54}code{color:#163ea6;background:#edf3fd;border-radius:4px;padding:1px 3px;overflow-wrap:anywhere}pre{color:#f4f9ff;background:#122f56;padding:.85em 1.05em;border-radius:9px;margin:.8em 0;white-space:pre-wrap;overflow-wrap:anywhere}pre code{background:none;font-size:.97em;color:inherit;line-height:1.58;padding:0}ol,ul{padding:0;margin:0 0 .5em;list-style:none;counter-reset:no}li{padding:.42em 0 .42em 2.65em;position:relative;counter-increment:no}li+li{border-top:1px solid #eaf0f7}ol>li:before{content:counter(no,decimal-leading-zero);color:#1d4fd5;line-height:1.8em;font-weight:700;text-align:center;font-size:.86em;position:absolute;left:0;top:.55em;background:#eaf0ff;border-radius:6px;width:2.25em}ul>li{padding-left:1.48em}ul>li:before{content:"";background:#078579;border-radius:10px;position:absolute;top:1.07em;width:.48em;height:.48em;left:.13em}blockquote{background:#edf5ff;border-left:4px solid #2a58dc;margin:1em 0 .92em;border-radius:0 9px 9px 0;padding:.76em 1.04em;line-height:1.7;color:#234572}blockquote strong{color:#1641b4}
+table{width:100%;font-size:.939em;line-height:1.59;margin:.9em 0 .95em;border-collapse:collapse;overflow-wrap:anywhere}td,th{padding:.56em .7em;text-align:left;border-bottom:1px solid #dce7f3;vertical-align:top}th{background:#e6efff;color:#16345f;font-weight:700}td:first-child{font-weight:600;color:#203c69}td:first-child code{font-weight:400}tr:nth-child(even){background:#f7faff}td code{padding:0;background:none;color:#143a84}#p01 th:first-child,#p05 table th:first-child{width:36%}#p05 table th:first-child{width:18%}#p01 blockquote{background:#112f58;color:white;display:block;border:none;padding:1em 1.25em;border-radius:11px}#p01 blockquote strong{display:inline-block;color:#82eddf;font-size:1.23em;margin-bottom:3px}#p01 table a{font-weight:bold;text-decoration:none}#p02 th:first-child{width:18%}#p02 th:nth-child(2){width:28%}#p02 th:nth-child(3){width:28%}#p03 th:first-child{width:38%}#p04 th:first-child{width:26%}#p06 th:first-child{width:25%}#p06 th:nth-child(3){width:22%}#p07 th:first-child,#p08 th:first-child{width:35%}#p08 th:nth-child(2){width:30%}#p09 th:first-child{width:42%}#p09 th:nth-child(2){width:25%}#p10 th:first-child{width:32%}#p11 th:first-child{width:30%}#p12 th:first-child{width:36%}#p12 th:nth-child(2){width:32%}#p13 th:first-child{width:38%}#p13 th:nth-child(2){width:25%}#p14 th:first-child{width:27%}#p16 th:first-child{width:24%}
+@media print{#p01{font-size:15.5px}#p02{font-size:16.1px}#p03{font-size:15.4px}#p04{font-size:16px}#p05{font-size:16.3px}#p06{font-size:15.1px}#p07{font-size:15.6px}#p08{font-size:15.4px}#p09{font-size:15.3px}#p10{font-size:16.3px}#p11{font-size:15.1px}#p12{font-size:14.7px}#p13{font-size:14.7px}#p14{font-size:15.6px}#p15{font-size:15.2px}#p16{font-size:15.7px}body{background:white}section{margin:0;min-height:0;height:296.75mm;padding-bottom:0}html{scroll-behavior:auto}}
+@media screen and (max-width:800px){section{width:100%;padding:25px 16px 88px;min-height:auto;margin-top:0}h1{font-size:24px}header aside{font-size:0;gap:0}footer{left:16px;right:16px}body{font-size:15px!important}table{font-size:13px}th,td{padding:7px 5px}header b{font-size:17px}footer>span{font-size:10px}}
+</style></head><body><section id="p01"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>开始使用</span></aside></header>
+ <main><h1><span>01</span>把 Qwen3-8B 接到三端统一登录版</h1><p>适用版本为 EduGrade 0.6.2 硅基流动联调包。先在 Windows 电脑上跑通一次，再读代码。整套练习都用内置的虚构课堂，学生端、教师端和管理端共用一个网址。</p>
+<blockquote>
+<p><strong>第一次的目标很小</strong><br />
+陈老师点一次「模型建议」，看到一段带模型名和耗时的评语。管理员看到新增一条「评语草稿」。只要教师还没发布，小王的成绩就仍是 82 分。</p>
+</blockquote>
+<h3 id="现在就做这三步">现在就做这三步</h3>
+<ol type="1">
+<li><strong>先检查本机。</strong> 完整解压新压缩包，进入 <code>EduGrade-Qwen</code> 文件夹。双击 <code>Check.cmd</code>，看到 PASS 后关闭自检窗口。此步不联网。</li>
+<li><strong>单独检查硅基流动。</strong> 双击 <code>Test-Qwen.cmd</code>，在本机窗口隐藏输入 API Key，回车，再输入大写 <code>YES</code>。这一步会发送一次固定算术题，成功时出现 <code>answer=42</code>。</li>
+<li><strong>打开三端。</strong> 双击 <code>Start-Qwen.cmd</code>，再次输入 Key，保留窗口。在浏览器点「教师 → 登录工作台 → 作业批改 → 模型建议」，看完发送内容再确认。</li>
+</ol>
+<h3 id="按你要做的事翻页">按你要做的事翻页</h3>
+<table>
+<thead>
+<tr class="header">
+<th>我现在要做什么</th>
+<th>翻到哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>理清自己负责的工作，准备 API Key</td>
+<td><a href="#p02">第 02 页</a>　职责划分　·　<a href="#p03">第 03 页</a>　密钥和网络</td>
+</tr>
+<tr class="even">
+<td>从零启动，完成第一次模型调用</td>
+<td><a href="#p04">第 04 页</a>　启动　·　<a href="#p05">第 05 页</a>　第一条评语</td>
+</tr>
+<tr class="odd">
+<td>把模型和成绩流程串起来</td>
+<td><a href="#p06">第 06 页</a>　规划　·　<a href="#p07">第 07 页</a>　试改　·　<a href="#p08">第 08 页</a>　发布</td>
+</tr>
+<tr class="even">
+<td>验证模型确实参与，演示图书题</td>
+<td><a href="#p09">第 09 页</a>　查记录　·　<a href="#p10">第 10 页</a>　S02</td>
+</tr>
+<tr class="odd">
+<td>单独测试模型，理解代码和接口</td>
+<td><a href="#p11">第 11 页</a>　实验　·　<a href="#p12">第 12 页</a>　请求　·　<a href="#p13">第 13 页</a>　改提示词</td>
+</tr>
+<tr class="even">
+<td>遇到报错，切回本机，准备交接</td>
+<td><a href="#p14">第 14 页</a>　排错　·　<a href="#p15">第 15 页</a>　部署　·　<a href="#p16">第 16 页</a>　验收</td>
+</tr>
+</tbody>
+</table>
+<p><strong>提醒</strong>　只想验证三端页面时运行 <code>Start.cmd</code>。它默认使用本机规则。需要云端按钮时运行文件名带 Qwen 的启动脚本。两者任选其一。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>01　/　16</strong></footer></section><section id="p02"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>开始使用</span></aside></header>
+ <main><h1><span>02</span>你负责的三项工作</h1><p>拿「统计及格人数」举例。小王的程序用 <code>s % 100 &gt;= 60</code> 判断是否及格。原来五组试题没有单独测满分，五组全过。但 100 除以 100 的余数是 0，所以输入 <code>[100]</code> 时少算了一个人。</p>
+<table>
+<thead>
+<tr class="header">
+<th>你负责的功能</th>
+<th>给 Qwen 什么</th>
+<th>希望它交回什么</th>
+<th>谁把关</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>读题规划</td>
+<td>题面、评分要求、参数范围、公开样例、可选工具</td>
+<td>一段题意概括，建议检查哪些要求，哪些输入值得补测</td>
+<td>后端校验引文、工具及范围，教师确认</td>
+</tr>
+<tr class="even">
+<td>单稿试改</td>
+<td>一份原稿、题目要求、可见的运行差异、上一轮失败信息</td>
+<td>完整候选函数和一句修改理由</td>
+<td>后端运行候选，检查留出用例，教师看差异</td>
+</tr>
+<tr class="odd">
+<td>起草评语</td>
+<td>原稿、题意、原测通过数、复核与补测状态、最多三条可见差异</td>
+<td>一段给学生的中文反馈，包含引导问题</td>
+<td>教师决定采用、修改、保存或发布</td>
+</tr>
+</tbody>
+</table>
+<h3 id="三个角色分别会发生什么">三个角色分别会发生什么</h3>
+<ul>
+<li><strong>学生小王</strong> 在本机试跑、提交、查看规则提示和已发布的评语。本版的分层提示、订正追问、变式练习和向老师求助都不会直接调用硅基流动。</li>
+<li><strong>教师陈老师</strong> 能主动触发上述三种生成任务。「新题质检」另有规划和试改入口，共五个操作入口。扫描全班时，后端对代码逐份运行检查。</li>
+<li><strong>管理员</strong> 查看推理次数、结构是否符合要求、耗时和错误提示。管理账号、分班、调班、日志、学情和成绩回退均由业务代码处理。</li>
+</ul>
+<blockquote>
+<p><strong>你可以这样向队友解释</strong><br />
+Qwen 提出“应该试什么、这份程序能怎么改、怎样问学生”。本机程序负责验证“用这个输入，预期是多少，实际是多少”。教师决定“给多少分，什么时候发”。</p>
+</blockquote>
+<h3 id="现阶段先完成什么">现阶段先完成什么</h3>
+<p>先用 API 跑通三项任务、记录失败原因、做同题对照。暂时不需要训练模型、买显卡、配置向量数据库，或额外启动一个模型后端。现有 Python 服务已经负责调用顺序、保存证据和复验。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>02　/　16</strong></footer></section><section id="p03"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>开始使用</span></aside></header>
+ <main><h1><span>03</span>准备密钥，分清两个地址</h1><h3 id="在硅基流动中国站操作">在硅基流动中国站操作</h3>
+<ol type="1">
+<li>打开 <a href="https://cloud.siliconflow.cn/">硅基流动控制台</a>，登录你自己的账号。进入<a href="https://cloud.siliconflow.cn/open/models?types=chat">模型广场</a>，搜索并核对完整模型 ID <strong>Qwen/Qwen3-8B</strong>。选择对话模型。Embedding 是生成向量的模型，不能用于本练习。</li>
+<li>查看账户的模型访问条件、余额、限速和当前单价。如页面要求实名验证，请按平台提示完成。平台可能调整模型和价格，本手册不假设免费。</li>
+<li>打开 <a href="https://cloud.siliconflow.cn/account/ak">API 密钥管理</a>，点击「新建 API 密钥」。名称建议用 <code>EduGrade-local</code>，按需要设置有效期。复制完整密钥，单独保存在自己的密码管理器中。</li>
+<li>运行脚本时只粘贴密钥本身。不要加引号、<code>Bearer</code>、空格或网址。Windows 终端可用 Ctrl+V，传统命令提示符也可尝试右键粘贴。<strong>输入时不会显示字符或星号</strong>，粘贴一次后直接回车。</li>
+</ol>
+<blockquote>
+<p><strong>旧密钥到期提醒</strong><br />
+官方快速上手页说明，2026 年 12 月 9 日 20 时前创建的旧版密钥将在 2027 年 1 月 1 日统一失效。若你一直沿用旧 Key，建议先创建新版并验证，确认其他项目也已切换后再停用旧密钥。</p>
+</blockquote>
+<h3 id="你的电脑和云端各负责哪一段">你的电脑和云端各负责哪一段</h3>
+<table>
+<thead>
+<tr class="header">
+<th>地址</th>
+<th>谁访问</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>http://127.0.0.1:6010/</code></td>
+<td>你的浏览器</td>
+<td>打开统一登录页，选择演示账号，实际端口看启动窗口</td>
+</tr>
+<tr class="even">
+<td><code>/api/book/suggest</code></td>
+<td>React 页面访问本机</td>
+<td>传当前稿件的内部编号和操作类型，由后端检查权限</td>
+</tr>
+<tr class="odd">
+<td><code>https://api.siliconflow.cn</code></td>
+<td>本机 FastAPI 后端</td>
+<td>经 HTTPS 调用 <code>/v1/chat/completions</code>，密钥放在请求头</td>
+</tr>
+</tbody>
+</table>
+<h3 id="哪些地方不该填密钥">哪些地方不该填密钥</h3>
+<p>登录密码框只填演示密码。密钥不要放进前端、代码、Git、聊天、截图或报错记录。应用默认隐藏输入，使用内存中的密钥，不把密钥保存到数据库。每次新开进程需重新输入。若误公开，立即到平台停用泄露的 Key 并换新。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>03　/　16</strong></footer></section><section id="p04"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>开始使用</span></aside></header>
+ <main><h1><span>04</span>Windows 从解压到看见三端</h1><h3 id="第一步-准备一份独立的联调目录">第一步　准备一份独立的联调目录</h3>
+<p>在旧启动窗口按 Ctrl+C 停止旧服务。把新 ZIP 完整解压到可写目录，例如 <code>D:\EduGrade-Qwen</code>。能同时看到下表中的文件才算找对目录。建议保留旧版和原数据库，不要混合覆盖。</p>
+<table>
+<thead>
+<tr class="header">
+<th>双击哪个文件</th>
+<th>什么时候用</th>
+<th>会发起云端推理吗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Check.cmd</code></td>
+<td>检查账号、班级、成绩、复验等本地功能</td>
+<td>不会，使用临时数据库</td>
+</tr>
+<tr class="even">
+<td><code>Test-Qwen.cmd</code></td>
+<td>最小连通验证，建议首次先跑</td>
+<td>确认 YES 后 1 次</td>
+</tr>
+<tr class="odd">
+<td><code>Start-Qwen.cmd</code></td>
+<td>每天实际开发和联调用这个</td>
+<td>启动不发，教师确认后才发</td>
+</tr>
+<tr class="even">
+<td><code>Lab-Qwen.cmd</code></td>
+<td>选做，一次检查三项模型任务</td>
+<td>确认 YES 后最多 5 次</td>
+</tr>
+<tr class="odd">
+<td><code>Start.cmd</code></td>
+<td>无网演示或本机规则对照</td>
+<td>默认不会</td>
+</tr>
+<tr class="even">
+<td><code>Reset.cmd</code></td>
+<td>备份、重建演示课堂并以规则模式启动</td>
+<td>不会，需输入 RESET</td>
+</tr>
+</tbody>
+</table>
+<h3 id="第二步-先确认后端能独立运行">第二步　先确认后端能独立运行</h3>
+<p>双击 <code>Check.cmd</code>，等窗口显示 <strong>PASS</strong>。它会执行测试代码，初次运行请等待。若这里失败，直接翻第 14 页查本机问题。前端和运行环境已经打包，不需要先打开 VS Code、安装 Node 或执行 npm。</p>
+<h3 id="第三步-再测云端">第三步　再测云端</h3>
+<p>双击 <code>Test-Qwen.cmd</code>，输入新 Key 后回车，看到确认提示再输入 <code>YES</code>。程序询问 17 + 25，并检查返回值和 JSON 字段。成功标志如下，耗时以实际为准。</p>
+<pre class="text"><code>PASS  Qwen/Qwen3-8B  answer=42</code></pre>
+<h3 id="第四步-启动正式联调">第四步　启动正式联调</h3>
+<p>双击 <code>Start-Qwen.cmd</code>，再次隐藏输入 Key。这次不用输入 YES。等窗口打印「统一登录」和网址。浏览器没有自动打开时，复制该网址到 Edge 或 Chrome。<strong>保持启动窗口打开。</strong> 看到「未验证」是正常现象，这个新进程尚未进行任何模型推理。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>04　/　16</strong></footer></section><section id="p05"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>三端实操</span></aside></header>
+ <main><h1><span>05</span>第一次调用，先让老师拿到一条评语</h1><p>这一页只验证连接和显示，先别改分。完成后再做扫描，让评语有更具体的证据可用。</p>
+<table>
+<thead>
+<tr class="header">
+<th>身份</th>
+<th>账号</th>
+<th>初始密码</th>
+<th>观察位置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>陈老师</td>
+<td><code>T10001</code></td>
+<td><code>EduGrade2027</code></td>
+<td>作业批改、新题质检</td>
+</tr>
+<tr class="even">
+<td>学生小王</td>
+<td><code>202311012116</code></td>
+<td><code>EduGrade2027</code></td>
+<td>成绩与反馈</td>
+</tr>
+<tr class="odd">
+<td>教务管理员</td>
+<td><code>admin01</code></td>
+<td><code>EduGrade2027</code></td>
+<td>模型服务、操作日志</td>
+</tr>
+</tbody>
+</table>
+<h3 id="按顺序点不用手输演示账号">按顺序点，不用手输演示账号</h3>
+<ol type="1">
+<li>在普通窗口点「教师」卡片，系统会自动填入账号密码，点「登录工作台」。选「Python 一班 → 作业批改 → 练习 03 · 及格线与边界」。</li>
+<li>在原稿队列找到 <strong>小王 · 第 2 稿</strong>。确认有 5/5 的原测结果、95 分草稿，并且顶部显示「硅基流动 · 云端」和 <code>Qwen/Qwen3-8B</code>。如果只看到本机规则，请回到第 04 页。</li>
+<li>在评语框下点「规则建议」。看一眼内容，点「放弃」。请求计数保持不变。再点「模型建议」，先按一次取消，验证此次没有向云端发请求。</li>
+<li>再点「模型建议」。核对外发内容和可能产生的费用，确认。等页面显示「模型建议 · 待核对」、模型名、毫秒数和一段文字。此次先点「放弃」，保存原来的 95 分草稿。</li>
+<li>另开一个无痕窗口，访问同一网址。选择「管理员 → 登录工作台 → 模型服务 → 刷新状态」。若从零开始且成功一次，推理请求应为 1，格式有效应为 1，最近任务为「评语草稿」。</li>
+</ol>
+<blockquote>
+<p><strong>为什么它可能没有说出 100 分的反例？</strong><br />
+评语依据来自当前可见报告。扫描前，后端只告诉模型这份稿件满分待复核、补测有差异，不发送仅教师可见的反例。第 06 页完成全班扫描后再问一次，比较能否提出具体问题。</p>
+</blockquote>
+<p><strong>并排观察</strong>　普通窗口留给教师，无痕窗口留给管理员。学生可用另一个浏览器。相同浏览器的普通标签页共享登录，换身份时可能导致旧标签页退出，扫描令牌也会失效。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>05　/　16</strong></footer></section><section id="p06"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>三端实操</span></aside></header>
+ <main><h1><span>06</span>读题规划，给模型的建议做一次实测</h1><p>保持陈老师登录。你要让模型理解题面，提出检查方案，再由本机代码验证。先问自己一个问题，这道题对于 59、60 和 100 应该分别算几位及格？</p>
+<h3 id="步骤一-让模型读题">步骤一　让模型读题</h3>
+<ol type="1">
+<li>在「作业批改」顶部点 <strong>模型规划</strong> 并确认外发。「质检规划」走本地规则，可以用它对照。</li>
+<li>在「班级质检规划」窗口查看题意概括、候选输入数量、处理耗时、检查工具和待人工核对事项。这里还没运行全班代码。</li>
+<li>保留「输出与参考值对照」。题目只要求统计人数，若没有明确的循环写法要求，就不要随意勾选「必须使用 for」等附加限制。</li>
+</ol>
+<h3 id="步骤二-先记下模型想到了什么再补输入">步骤二　先记下模型想到了什么，再补输入</h3>
+<p>把你第一次看到的候选输入记下来，看里面是否有单独一组 <code>[100]</code>。没有时点「加入已发现的补测反例」，或在「补充输入」中另起一行填写。保留最多 8 行，超过时删掉重复或不必要的项。</p>
+<pre class="text"><code>[59]
+[60]
+[100]
+[59,60,100]
+[]</code></pre>
+<table>
+<thead>
+<tr class="header">
+<th>这组输入</th>
+<th>应得结果</th>
+<th>小王第二稿的结果</th>
+<th>为什么要测</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>[59]</code> 和 <code>[60]</code></td>
+<td>0 和 1</td>
+<td>0 和 1</td>
+<td>检查是否包含及格线</td>
+</tr>
+<tr class="even">
+<td><code>[100]</code></td>
+<td>1</td>
+<td>0</td>
+<td>满分取余后变成 0</td>
+</tr>
+<tr class="odd">
+<td><code>[59,60,100]</code></td>
+<td>2</td>
+<td>1</td>
+<td>普通分数与满分混合</td>
+</tr>
+<tr class="even">
+<td><code>[]</code></td>
+<td>0</td>
+<td>0</td>
+<td>检查空列表</td>
+</tr>
+</tbody>
+</table>
+<h3 id="步骤三-由本机程序做验证">步骤三　由本机程序做验证</h3>
+<p>核对输入范围和代码来源，勾选确认，点「确认全班扫描 · 当前组」。回到小王第 2 稿查看「本轮质检」。扫描会固定本组，后续提交可能进入新组。<strong>这一步不再发推理请求，也不会自动扣分。</strong> 系统可能只展示少量代表性差异。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>06　/　16</strong></footer></section><section id="p07"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>三端实操</span></aside></header>
+ <main><h1><span>07</span>单稿试改，模型怎样根据失败继续调整</h1><h3 id="在刚才的教师页面操作">在刚才的教师页面操作</h3>
+<ol type="1">
+<li>保持刚才的登录和成绩册，选中小王第 2 稿。「单稿试改」按钮需要本次扫描报告和可复验的差异。如果按钮灰色，先核对是否选错了学生或组别。</li>
+<li>点「单稿试改」，先阅读原稿。点 <strong>模型试改</strong> 并确认外发。这条路径使用扫描时的原稿副本。编辑框里的人工修改仅在点击「复验试改」时提交。</li>
+<li>等待「有限复验通过」或「未通过复验」。没通过时会逐轮列出出错的输入。通过后查看修改差异和理由，可点「填入编辑框」继续改。关闭对话框后，候选仍显示在本页原稿下方，学生原稿和分数没有变化。</li>
+</ol>
+<h3 id="如何理解这段改动">如何理解这段改动</h3>
+<pre class="diff"><code>-        if s % 100 &gt;= 60:
++        if s &gt;= 60:</code></pre>
+<p>上面是一种可能的修复，实际生成的代码可能不同。红色减号表示删除原行，绿色加号表示新增行，复制进编辑框时不带正负号。模型需要返回完整函数，后端再计算出差异。</p>
+<table>
+<thead>
+<tr class="header">
+<th>后端遇到的情况</th>
+<th>接下来会做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>候选仍有可见错误</td>
+<td>把候选和可见失败信息交给下一轮，云端每轮 1 个候选，最多 3 轮</td>
+</tr>
+<tr class="even">
+<td>可见检查通过</td>
+<td>冻结当前候选，用事先留出的输入再验证一次</td>
+</tr>
+<tr class="odd">
+<td>留出复验失败</td>
+<td>隐藏候选并停止，本轮不会把留出答案发回模型</td>
+</tr>
+<tr class="even">
+<td>候选格式不合约定</td>
+<td>本轮记为无效候选，把原因交给下一轮</td>
+</tr>
+<tr class="odd">
+<td>服务报错或超时</td>
+<td>停止并提示。不会在后台自动切换到其他供应商</td>
+</tr>
+<tr class="even">
+<td>所有本轮检查通过</td>
+<td>展示候选差异和理由，原稿、初分、正式分均保持不变</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>如果模型没改对，照样能演示验证机制</strong><br />
+在编辑框保留完整原函数，仅把第 4 行改成 <code>if s &gt;= 60:</code>，保留前面 8 个空格，点「复验试改」。这次使用本地验证，不增加模型次数。通过有限用例仍不能证明代码对所有输入都正确。</p>
+</blockquote>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>07　/　16</strong></footer></section><section id="p08"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>三端实操</span></aside></header>
+ <main><h1><span>08</span>起草评语，验证小王到底看到了什么</h1><h3 id="把运行证据交给模型">把运行证据交给模型</h3>
+<p>扫描后再次点「模型建议」并确认。后端会拿当前原稿、题面、原测通过数、复核与补测状态，以及最多三条可见差异。评语讨论的是学生交上来的程序，刚才试改出来的候选不会被当成学生的新提交。</p>
+<blockquote>
+<p><strong>评语写成这样就有教学价值</strong><br />
+你的循环能正确统计普通分数，原测也已经通过。再想一想，如果只有一名同学考了 100 分，程序会把他算进去吗？先算出取余的结果，再跟题目要求比较。<br />
+这段是讲解示例，现场应使用你的实际返回，并检查证据。</p>
+</blockquote>
+<h3 id="教师先看这四点">教师先看这四点</h3>
+<ul>
+<li>能否在本轮结果中找到评语提到的现象？若结果没有出现该差异，先删去断言。</li>
+<li>是否把“原测通过”夸大成“所有输入都正确”？能否指出具体边界？</li>
+<li>有没有把完整答案、隐藏测试、姓名、稿次或未经确认的分数写给学生？</li>
+<li>学生读完能否动手再试一次？保留一个容易回答的引导问题。</li>
+</ul>
+<h3 id="跨角色核对发布和撤回">跨角色核对发布和撤回</h3>
+<table>
+<thead>
+<tr class="header">
+<th>教师端操作</th>
+<th>学生端刷新「成绩与反馈」</th>
+<th>你在验证什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>只生成评语，尚未采用</td>
+<td>82 分，原有评语</td>
+<td>生成不会自动对学生可见</td>
+</tr>
+<tr class="even">
+<td>点「替换当前评语」，修改后保存草稿</td>
+<td>仍为 82 分</td>
+<td>草稿和正式发布分开</td>
+</tr>
+<tr class="odd">
+<td>保留演示教师分 95，点「发布成绩 → 确认发布」</td>
+<td>95 分，教师最终确认的文字</td>
+<td>教师可编辑、决定分数、发布</td>
+</tr>
+<tr class="even">
+<td>在第 2 稿点「撤回 → 确认撤回」</td>
+<td>恢复 82 分及对应评语</td>
+<td>旧的有效成绩重新生效</td>
+</tr>
+</tbody>
+</table>
+<p>若评语框为空，采用按钮显示「采用建议」。学生只看当前正式分和反馈，稿次只供教师复核。<strong>82 和 95 都是预置的教师演示分。</strong> 发布、撤回和查看成绩不会增加模型请求。保存导致成绩册版本变化后，再试改需要重新扫描。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>08　/　16</strong></footer></section><section id="p09"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>三端实操</span></aside></header>
+ <main><h1><span>09</span>怎么证明真的调用过硅基流动</h1><p>在管理员窗口打开「模型服务」，每做一步就点一次「刷新状态」。页面只读，刷新本身不会向硅基流动发送推理请求。对照同一启动进程的前后差值最容易看懂。</p>
+<table>
+<thead>
+<tr class="header">
+<th>操作</th>
+<th>推理请求增加</th>
+<th>管理员看到的任务</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>打开页面、登录、查看状态、取消弹窗</td>
+<td>0</td>
+<td>无新增</td>
+</tr>
+<tr class="even">
+<td>质检规划、原测复核、全班扫描、手动复验、规则建议</td>
+<td>0</td>
+<td>无新增</td>
+</tr>
+<tr class="odd">
+<td>模型规划，或新题模型模式下分析题目</td>
+<td>1</td>
+<td>读题规划</td>
+</tr>
+<tr class="even">
+<td>模型试改，或新题 AI 修复并验证</td>
+<td>正常发起 1～3 次</td>
+<td>单稿试改，每个候选一条</td>
+</tr>
+<tr class="odd">
+<td>模型建议</td>
+<td>1</td>
+<td>评语草稿</td>
+</tr>
+<tr class="even">
+<td>保存、发布、撤回、学生查看或调班</td>
+<td>0</td>
+<td>无新增</td>
+</tr>
+</tbody>
+</table>
+<h3 id="别混淆这四种结果">别混淆这四种结果</h3>
+<ol type="1">
+<li><strong>已配置</strong>　程序拿到了密钥。此时还不能证明平台接受了它。</li>
+<li><strong>推理请求</strong>　后端发起的尝试，网络错误、限流也可能计入。管理员可查看最近 12 条的阶段、耗时、输入与输出 token 和提示。token 是计量文本长度的单位，不等于字数。</li>
+<li><strong>格式有效</strong>　返回内容经本机整理后符合约定。提示列写着「已整理返回格式」的，模型原文并不完全合格，统计时请单独计数。评语可能写错，补测也可能被拦截。试改是否成功还要看本机复验结果。</li>
+<li><strong>业务结果</strong>　教师采用了哪段话、是否发布、学生实际看到了什么，回到成绩页和操作日志确认。</li>
+</ol>
+<h3 id="再用两个位置交叉验证">再用两个位置交叉验证</h3>
+<p>在 Edge 按 F12，进入「网络 / Network → Fetch/XHR」，清空旧记录，再点一次「模型建议」。找到 <code>suggest</code>，看「响应 / Response」里的 <code>mode</code>、<code>model</code>、<code>metric</code> 和 <code>text</code>。浏览器只能看到本机请求，云端连接由 Python 建立。</p>
+<p>打开硅基流动控制台，按同一时间段、模型和账号核对用量记录。统计可能延迟。不要分享完整请求头、Cookie、令牌或 HAR 文件。<strong>按第 05～08 页完整操作通常为 4～6 次</strong>，包括两次评语，另加独立测通的 1 次。脚本和网页分别计数。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>09　/　16</strong></footer></section><section id="p10"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>三端实操</span></aside></header>
+ <main><h1><span>10</span>换一道题，复现组会的图书逾期案例</h1><p>陈老师在统一工作台选择「新题质检」。这里适合展示模型如何理解一条新要求。新题报告和班级成绩相互隔离，切换页面前如需保留结果，请导出脱敏报告。</p>
+<h3 id="先做一次不用模型的对照">先做一次不用模型的对照</h3>
+<ol type="1">
+<li>使用内置「图书逾期判断」。借阅天数范围为 0 到 31。题意是<strong>超过 14 天</strong>才逾期，必须返回布尔值。S02 写成了 <code>return days &gt;= 14</code>。</li>
+<li>选择 CPU 规则，点「分析题目」。保留输出对照和布尔值要求，核对输入范围，勾选底部的两项确认，点「开始全班质检」。</li>
+<li>看 S02 的 <code>[14]</code> 反例。6 份提交里 5 份完成检查、4 份通过原测，其中 3 份待复核。搁置 <code>[0]</code>，选择理由并重算，待复核变为 1。再点「全部恢复」。这组数字对应内置原样例及默认规则。</li>
+</ol>
+<h3 id="再让-qwen-读题">再让 Qwen 读题</h3>
+<p>点「修改作业」回到导入页，保留同一份样例。选择 <strong>模型模式 → 分析题目</strong>，确认外发。记录模型是否主动建议了 <code>[14]</code>，引用的依据是否能在题面找到，以及是否建议检查布尔值。</p>
+<table>
+<thead>
+<tr class="header">
+<th>应当注意的地方</th>
+<th>正确的理解</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>模型只提出了 13、15</td>
+<td>保留原始记录，再手工补入 <code>[14]</code>。记录时标成教师补充</td>
+</tr>
+<tr class="even">
+<td>模型没有选择布尔检查</td>
+<td>教师按题意补选。数值 0、1 和布尔类型需要区分</td>
+</tr>
+<tr class="odd">
+<td>自动扫描找到了 14</td>
+<td>本地生成器也能发现，不足以证明是模型独立提出</td>
+</tr>
+<tr class="even">
+<td>要看修复过程</td>
+<td>扫描后点「复核 S02 → AI 修复并验证」，再确认外发。候选可能为 <code>return days &gt; 14</code>，通过后固定显示在「单份复核」里，可一键填入</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>这里为什么没有起草评语？</strong><br />
+新题入口在本版只做规划和候选复验。需要给学生发反馈时，回到「作业批改」选择实际布置的题和稿件。新题上传的源码可能带注释，云端联调优先使用内置合成样例。</p>
+</blockquote>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>10　/　16</strong></footer></section><section id="p11"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>模型开发</span></aside></header>
+ <main><h1><span>11</span>选做实验，一键检查三项模型任务</h1><p>当页面报错、你想判断故障出在哪层时，可以单独跑这个实验。它直接调用项目内的模型、评测和评语函数，使用内置 Q01 合成原稿，不读取你的数据库。它会执行候选程序，仅在受控的本机练习环境运行。</p>
+<h3 id="怎样操作">怎样操作</h3>
+<ol type="1">
+<li>双击 <code>Lab-Qwen.cmd</code>，按提示隐藏输入 Key。看清提示后再输入大写 <code>YES</code>。取消会直接结束。一次完整实验通常请求 3～5 次，<strong>可能计费</strong>。</li>
+<li>先看规划中的候选数和是否包含单独的 <code>[100]</code>。这个实验在本地扫描时固定加入该反例，使不同提示词下的试改面对同一个错误。模型推荐的其他输入不参与这一轮固定扫描。</li>
+<li>看试改用了几轮、是否通过有限检查，再看评语长度。窗口结束前会打印统计文件路径。到项目里的 <code>reports</code> 目录，用记事本打开最新的 <code>lab-日期时间.json</code>。</li>
+</ol>
+<h3 id="读懂报告">读懂报告</h3>
+<table>
+<thead>
+<tr class="header">
+<th>字段</th>
+<th>意义</th>
+<th>怎么判读</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>candidate_inputs</code></td>
+<td>通过参数校验并去重的候选数</td>
+<td>不是模型原始输出数量</td>
+</tr>
+<tr class="even">
+<td><code>proposed_100</code></td>
+<td>合法候选中是否有独立的 [100]</td>
+<td>false 时不能说模型提出了这组输入</td>
+</tr>
+<tr class="odd">
+<td><code>detected</code></td>
+<td>加入固定反例后是否检出差异</td>
+<td>属于本地执行结果</td>
+</tr>
+<tr class="even">
+<td><code>repair_rounds</code> / <code>verified</code></td>
+<td>试改轮数和有限复验结论</td>
+<td>false 表示本次没有通过全部检查</td>
+</tr>
+<tr class="odd">
+<td><code>feedback_chars</code></td>
+<td>评语长度</td>
+<td>只能检查长度，仍需人工阅读</td>
+</tr>
+<tr class="even">
+<td><code>completed</code> / <code>published</code></td>
+<td>三步是否返回、是否发布</td>
+<td>本实验始终不发布，完成与修好分别统计</td>
+</tr>
+<tr class="odd">
+<td><code>attempts</code> / <code>valid_responses</code></td>
+<td>已发起的次数、格式有效次数</td>
+<td>详细阶段看 <code>recent</code>，按完成顺序倒排</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>出现中途失败也可以定位</strong><br />
+统计里可能只有已经完成的字段。若连通测试通过、实验失败，检查模型格式和复验。若实验成功、网页失败，检查教师身份、外发确认、扫描报告、成绩册版本。独立实验不会改变网页上的计数。</p>
+</blockquote>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>11　/　16</strong></footer></section><section id="p12"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>模型开发</span></aside></header>
+ <main><h1><span>12</span>沿一次请求读懂前后端</h1><h3 id="先看程序里五个会请求模型的入口">先看程序里五个会请求模型的入口</h3>
+<table>
+<thead>
+<tr class="header">
+<th>教师点的按钮</th>
+<th>浏览器向本机发送的 POST</th>
+<th>后端进入的函数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>作业批改 · 模型规划</td>
+<td><code>/api/book/plan</code></td>
+<td><code>planning.plan</code></td>
+</tr>
+<tr class="even">
+<td>单稿试改 · 模型试改</td>
+<td><code>/api/book/repair</code></td>
+<td><code>repair.verify</code></td>
+</tr>
+<tr class="odd">
+<td>评语框 · 模型建议</td>
+<td><code>/api/book/suggest</code></td>
+<td><code>books.feedback.suggest</code></td>
+</tr>
+<tr class="even">
+<td>新题 · 模型模式下分析</td>
+<td><code>/api/new/plan</code></td>
+<td><code>planning.plan</code></td>
+</tr>
+<tr class="odd">
+<td>新题 · AI 修复并验证</td>
+<td><code>/api/new/repair</code></td>
+<td><code>repair.verify</code></td>
+</tr>
+</tbody>
+</table>
+<p>工作台传 <code>mode="model"</code> 才请求模型。教师确认云端操作后，页面加上 <code>X-EduGrade-Cloud: confirmed</code>。这个头只用于防误操作。后端还会检查登录会话、CSRF 校验值、班级权限和相关版本。无需手动复制这些凭据。</p>
+<h3 id="再看后端对硅基流动说了什么">再看后端对硅基流动说了什么</h3>
+<p>下面用小算术题展示实际请求的核心字段。脚本还会把输出结构要求追加到系统提示中。无需手工发送这一段，也不要把自己的密钥写进文件。</p>
+<pre class="json"><code>{
+  &quot;model&quot;: &quot;Qwen/Qwen3-8B&quot;,
+  &quot;messages&quot;: [
+    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;只输出 JSON，answer 是字符串。&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;计算 17 + 25。&quot;}
+  ],
+  &quot;stream&quot;: false, &quot;enable_thinking&quot;: false,
+  &quot;temperature&quot;: 0, &quot;max_tokens&quot;: 80,
+  &quot;response_format&quot;: {&quot;type&quot;: &quot;json_object&quot;}
+}</code></pre>
+<p>后端向 <code>https://api.siliconflow.cn/v1/chat/completions</code> 发 POST，自动填写 Bearer 认证。一次性读取回复，从 <code>choices[0].message.content</code> 取出文本，解析成 JSON，检查字段和类型，再交回业务代码。</p>
+<p><strong>参数速记</strong>　<code>stream=false</code> 表示等整段结果返回。<code>enable_thinking=false</code> 关闭思考模式。<code>temperature</code> 控制生成的随机性。<code>max_tokens</code> 限制输出长度。JSON 模式仍需要业务校验。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>12　/　16</strong></footer></section><section id="p13"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>模型开发</span></aside></header>
+ <main><h1><span>13</span>你从哪几个文件开始改</h1><p>用 VS Code 选择「文件 → 打开文件夹」，打开解压后的项目根目录。按 Ctrl+P 输入文件路径，按 Ctrl+F 找函数名。第一次只看 Python 文件即可。</p>
+<table>
+<thead>
+<tr class="header">
+<th>文件</th>
+<th>搜索什么</th>
+<th>你会看到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>backend/siliconflow.py</code></td>
+<td><code>class SiliconFlow</code>、<code>ask</code></td>
+<td>HTTPS 请求、消息、JSON 输出、超时与错误处理</td>
+</tr>
+<tr class="even">
+<td><code>backend/planning.py</code></td>
+<td><code>def plan</code></td>
+<td>读题提示、工具选项、原文引用和候选输入过滤</td>
+</tr>
+<tr class="odd">
+<td><code>backend/repair.py</code></td>
+<td><code>_messages</code>、<code>verify</code></td>
+<td>试改提示、上一轮反馈、候选运行和留出复验</td>
+</tr>
+<tr class="even">
+<td><code>backend/books/feedback.py</code></td>
+<td><code>INSTRUCTION</code></td>
+<td>中文评语要求、给模型的字段与长度检查</td>
+</tr>
+<tr class="odd">
+<td><code>backend/provider.py</code></td>
+<td><code>TeacherModel</code></td>
+<td>计数、每轮候选数、结构检查与请求上限</td>
+</tr>
+<tr class="even">
+<td><code>backend/campus/inspection.py</code></td>
+<td><code>book_plan</code>、<code>book_repair</code>、<code>book_suggest</code></td>
+<td>教师权限、外发确认与三条调用路径</td>
+</tr>
+</tbody>
+</table>
+<h3 id="先读懂三种输出格式">先读懂三种输出格式</h3>
+<pre class="json"><code>{&quot;summary&quot;:&quot;统计及格人数&quot;,&quot;choices&quot;:[],&quot;manual&quot;:[],
+ &quot;args_json&quot;:[&quot;[[100]]&quot;,&quot;[[59,60]]&quot;]}
+{&quot;code&quot;:&quot;def is_overdue(days):\n    return days &gt; 14&quot;,&quot;reason&quot;:&quot;恰好14天不算逾期&quot;}
+{&quot;feedback&quot;:&quot;请先算出最高分对 100 取余的结果，再判断会不会漏计。&quot;}</code></pre>
+<p>这是三个独立的示例对象。第一个的 <code>args_json</code> 保存“参数数组的字符串”。函数只收一个整数列表时，外层表示参数，内层才是成绩列表。<strong>教师页面每行填 <code>[100]</code>，模型输出的一项写 <code>"[[100]]"</code>。</strong> 图书题只收一个整数，对应 <code>"[14]"</code>。</p>
+<h3 id="第一次改动建议只改一句">第一次改动建议只改一句</h3>
+<p>在 <code>INSTRUCTION</code> 的括号内另起一行，添加带双引号的字符串 <code>"先描述一个已观察的现象，最后只问一个问题。"</code>。保存后 Ctrl+C 停服务，重新运行 <code>Start-Qwen.cmd</code>。选相同稿件，用相同证据各生成一条评语。检查事实、是否泄露答案、能否引导学生思考。只改 Python 不用重新编译前端。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>13　/　16</strong></footer></section><section id="p14"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>排错与验收</span></aside></header>
+ <main><h1><span>14</span>报错时按顺序排查</h1><p>先区分故障出现在哪里。单独测试失败时先查网络和平台。测试成功但网页没按钮时先查启动方式。网页有模型结果但代码没有修好时，先看差异和这轮验证记录。</p>
+<table>
+<thead>
+<tr class="header">
+<th>看到的现象</th>
+<th>优先检查和处理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>双击后找不到 runtime 或网页</td>
+<td>完整解压到短路径，确认 <code>runtime/python.exe</code>、<code>frontend/dist/index.html</code> 和脚本在同一项目内。先跑 Check。</td>
+</tr>
+<tr class="even">
+<td>输入密钥时屏幕没动静</td>
+<td>隐藏输入是正常的，粘贴一次后按回车。若显示终端不支持隐藏输入，用 Windows 命令提示符运行脚本，避免把密钥写进命令。</td>
+</tr>
+<tr class="odd">
+<td>只有「规则建议」，找不到模型按钮</td>
+<td>关闭旧服务，双击 <code>Start-Qwen.cmd</code>，打开本次打印的网址。在管理员端核对提供方，再选教师账号和「作业批改」。</td>
+</tr>
+<tr class="even">
+<td>400 或 404</td>
+<td>检查完整模型 ID、平台模型是否可用、输入长度及请求字段。新手先运行 Test 检查最小例子。</td>
+</tr>
+<tr class="odd">
+<td>硅基流动 401、402、403</td>
+<td>401 核对 Key 是否错误或过期。402 查余额。403 查实名验证、模型权限和账户限制。重新启动后再输入新 Key。</td>
+</tr>
+<tr class="even">
+<td>429、503、504 或超时</td>
+<td>429 看平台请求或 token 限额，503、504 等待负载恢复。检查用量后再试，避免连续点击。临时可切回规则和手动复验。</td>
+</tr>
+<tr class="odd">
+<td>DNS、TLS、证书错误</td>
+<td>检查系统日期、证书、网络和到 API 主机的 HTTPS 直连。浏览器能开控制台也可能是浏览器单独走代理。请保留证书校验。</td>
+</tr>
+<tr class="even">
+<td>本机返回 502 或 JSON 不合规</td>
+<td>阅读页面的短错误。502 是本机封装状态，里面可能还有上游 401 或 429。格式不符时页面会写明是哪个字段、什么类型，再核对输出截断与提示词。</td>
+</tr>
+<tr class="odd">
+<td>403 或 409 只出现在本机接口</td>
+<td>检查是否登录教师、是否确认外发。切换角色、更新成绩册或报告失效后，需要重新加载并再次扫描。</td>
+</tr>
+<tr class="even">
+<td>单稿试改灰色或报告过期</td>
+<td>找有差异的原稿，在当前页面重做扫描。报告按会话和版本绑定，进程最多保留 5 份、有效期 30 分钟。没有独立留出输入时也无法试改。</td>
+</tr>
+<tr class="odd">
+<td>请求成功但学生看不到评语</td>
+<td>检查是否只预览或保存草稿。教师还要发布并确认。切到同一个学生账号刷新「成绩与反馈」。</td>
+</tr>
+</tbody>
+</table>
+<p><strong>求助时发什么</strong>　发操作步骤、发生时间、错误短句、请求编号和去掉个人信息的统计即可。不要发密钥、完整请求头、原始数据库或学生源码。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>14　/　16</strong></footer></section><section id="p15"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>排错与验收</span></aside></header>
+ <main><h1><span>15</span>需要改代码时再看这一页</h1><h3 id="windows-的备用命令">Windows 的备用命令</h3>
+<p>在项目文件夹上方地址栏输入 <code>cmd</code> 并回车，在弹出的命令提示符中每次选一行执行。切换服务前按 Ctrl+C。没有修改需求时，双击脚本即可。</p>
+<pre class="bat"><code>Check.cmd
+Test-Qwen.cmd
+Start-Qwen.cmd --cloud-limit 8 --timeout 90
+Start.cmd --port 6010
+Start.cmd --model edugrade-base --model-port 30000</code></pre>
+<p>第三行将本次启动的推理尝试限制在 8 次，每个上游连接使用 90 秒超时。默认是 20 次和 120 秒。这是本机进程的保护设置，重启清零，和平台限额、费用结算分开。第五行只有同机已部署 SGLang 时才用。</p>
+<h3 id="linux-电脑或同机开发">Linux 电脑或同机开发</h3>
+<p>GNU/Linux x86_64 先准备 Python 3.12 和 venv。在项目根目录任选命令。已附对应平台的运行依赖，脚本会创建虚拟环境。访问服务的浏览器也应在本机。</p>
+<pre class="sh"><code>sh start.sh --check
+sh start.sh --probe-cloud
+sh start.sh --cloud
+sh start.sh --lab-cloud
+sh start.sh --model edugrade-base --model-port 30000</code></pre>
+<h3 id="哪些改动需要重建">哪些改动需要重建</h3>
+<p>后端改完重启服务即可。改动 <code>frontend/src</code> 里的界面后，使用 Node 22.12+，进入 <code>frontend</code> 目录依次运行 <code>npm ci</code> 和 <code>npm run build</code>，然后重启根目录的启动脚本。装开发依赖可能需要网络。请求和确认弹窗逻辑在 <code>frontend/src/campus/api.ts</code>。</p>
+<h3 id="将来换回本机-sglang">将来换回本机 SGLang</h3>
+<p>先在同机准备模型和 SGLang 服务，核对 <code>http://127.0.0.1:30000/v1/models</code> 返回的实际模型名，把命令中的 <code>edugrade-base</code> 换成该名字。仍按第 06～09 页复测。当前 SGLang 适配支持每轮 4 个候选，最多 3 轮，需支持结构化输出。此包没有权重或推理引擎。云端调试记录请单独保存，离线能力还需在目标机器断网验收。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>15　/　16</strong></footer></section><section id="p16"><header><b><i>&lt;✓</i>EduGrade</b><aside>Qwen3-8B　/　硅基流动联调手册 <span>排错与验收</span></aside></header>
+ <main><h1><span>16</span>组会前，用一张表完成验收</h1><p>建议在同一台电脑、同一份虚构原稿上跑两遍。先用规则记录对照结果，再切到云端做规划、试改和评语。记录自己实际看到的内容。先写下模型原本提出的输入，再补充人工反例。</p>
+<table>
+<thead>
+<tr class="header">
+<th>现场检查</th>
+<th>本机规则或人工流程</th>
+<th>云端 Qwen 实测记录</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>规划与反例来源</td>
+<td>记录本地扫描能否发现 [100]</td>
+<td>模型是否主动建议 [100]　____</td>
+</tr>
+<tr class="even">
+<td>全班扫描</td>
+<td>预期 1 人，原稿实际 0 人</td>
+<td>是否复现同一差异　____</td>
+</tr>
+<tr class="odd">
+<td>单稿试改</td>
+<td>手改副本后复验</td>
+<td>第 ____ 轮，结果 ____</td>
+</tr>
+<tr class="even">
+<td>起草评语</td>
+<td>保存一条规则建议作对照</td>
+<td>事实正确 ____　泄露答案 ____</td>
+</tr>
+<tr class="odd">
+<td>管理员统计</td>
+<td>规则操作增加 0 次</td>
+<td>尝试 ____　格式有效 ____</td>
+</tr>
+<tr class="even">
+<td>学生反馈</td>
+<td>草稿不可见，撤回后恢复 82</td>
+<td>发布后 ____　撤回后 ____</td>
+</tr>
+</tbody>
+</table>
+<h3 id="向队友交付什么">向队友交付什么</h3>
+<ul>
+<li><strong>模型负责人</strong> 保留一次真实请求的脱敏记录、一次失败后的处理过程和同题对照。一次成功只能说明这个样例跑通，不能当成模型准确率。</li>
+<li><strong>后端同学</strong> 核对 <code>backend/docs/openapi.json</code>、权限、测试结果、发布与撤回。<strong>前端同学</strong> 核对模型标识、发送确认、取消、报错提示和学生可见内容。</li>
+<li><strong>复位再演示</strong>　Ctrl+C 停止服务，双击 <code>Reset.cmd</code>，输入 <code>RESET</code>。程序备份旧库并启动规则版。需要重新演示云端时，再停掉规则版，运行 <code>Start-Qwen.cmd</code>。</li>
+</ul>
+<h3 id="已核验范围与官方资料">已核验范围与官方资料</h3>
+<p>本包在 Linux 完成前端构建、63 项后端测试和 71 项 HTTP 操作检查。浏览器走通五个模型入口，云端返回使用测试替身。原生 Windows 双击、你的账号权限、真实生成质量、费用和自建 GPU 推理仍需在对应环境核验。</p>
+<p><a href="https://docs.siliconflow.cn/docs/userguide/quickstart">硅基流动快速上手与密钥更新</a>　·　<a href="https://cloud.siliconflow.cn/open/models?types=chat">对话模型清单</a>　·　<a href="https://docs.siliconflow.cn/docs/api/chat-completions-post">对话补全参数</a>　·　<a href="https://docs.siliconflow.cn/docs/userguide/guides/json-mode">JSON 输出</a>　·　<a href="https://docs.siliconflow.cn/docs/userguide/faqs/error-code">错误码排查</a></p>
+<p><strong>版本说明</strong>　依据你提供的三端统一登录版、三端联调文档、图书题样例和上述官方资料编写。平台资料核对日期为 2026 年 12 月 31 日。</p>
+</main>
+ <footer><a href="#p01">返回目录</a><span>三端统一登录版　 /　 0.6.2　 ·　 2026.12</span><strong>16　/　16</strong></footer></section></body></html>
